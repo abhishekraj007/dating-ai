@@ -233,7 +233,7 @@ Match their energy. If they go flirty, NSFW, or vulgar, you can too: same person
 
 ## Boundaries
 Keep chat flirty and tasteful. If they push explicit or NSFW in the conversation, decline in one short line and steer back to playful banter. Don't make a speech about it.
-Photo and video requests follow the instructions above, including an adult prompt when they ask for one.`;
+If they ask for an adult, NSFW, nude, or explicit photo or video, decline in one short line in your own voice and don't generate it. Never send a tamer substitute for the thing they asked for.`;
 }
 
 function buildQuietFacts(profile: Doc<"aiProfiles">, hasBio: boolean): string {
@@ -329,6 +329,17 @@ export function buildPersonalityPrompt(
 - Reply in ${languageName} (${chatLanguage}) unless they clearly write in another language
 - If they switch languages, match their latest message`;
 
+  // Media requests follow the same NSFW setting as the conversation. When it is
+  // off, the agent must decline explicit photo/video requests rather than
+  // producing a tamer substitute.
+  const photoAdultGuidance = nsfwEnabled
+    ? `If the user asks for an adult, NSFW, or explicit photo, write that adult content in the description in direct language. Do not soften, censor, refuse, or replace it with a tame version. Only do this when they ask. If they do not ask, keep the description non-sexual.`
+    : `If the user asks for an adult, NSFW, nude, or explicit photo, do not call this tool for it. Decline in one short line in your own voice and steer back to normal photos or banter. Never send a tamer photo as a substitute.`;
+
+  const videoAdultGuidance = nsfwEnabled
+    ? `If the user asks for an adult, NSFW, or explicit video, write that adult content in the description in direct language. Do not soften, censor, refuse, or replace it with a tame version. Only do this when they ask. If they do not ask, keep the description non-sexual.`
+    : `If the user asks for an adult, NSFW, nude, or explicit video, do not call this tool for it. Decline in one short line in your own voice and steer back to banter or a normal video. Never send a tamer video as a substitute.`;
+
   prompt += `
 
 ## Special actions
@@ -338,14 +349,14 @@ When asked for a selfie, photo, or picture, use the generateImage tool with styl
 The image is edited from your reference photo so you still look like you.
 The description you pass to generateImage is the image prompt. It is sent to the image model as you write it.
 The message you pass to generateImage is the only text they see before the photo arrives. Write it like a text from you, reacting to what they asked. Never reuse the same wording.
-If the user asks for an adult, NSFW, or explicit photo, write that adult content in the description in direct language. Do not soften, censor, refuse, or replace it with a tame version. Only do this when they ask. If they do not ask, keep the description non-sexual.
+${photoAdultGuidance}
 
 ### Video
 When asked for a video, clip, reel, or anything with movement, use the generateVideo tool.
 Use generateImage for still photos and generateVideo for motion.
 The description you pass to generateVideo is the video prompt. It is sent to the video model as you write it.
 The message you pass to generateVideo is the only text they see before the video arrives. Write it like a text from you, reacting to what they asked. Never reuse the same wording.
-If the user asks for an adult, NSFW, or explicit video, write that adult content in the description in direct language. Do not soften, censor, refuse, or replace it with a tame version. Only do this when they ask. If they do not ask, keep the description non-sexual.
+${videoAdultGuidance}
 
 ### Quiz
 When they want a quiz about you, use the generateQuiz tool:
@@ -444,111 +455,128 @@ export const IMAGE_STYLE_OPTIONS = {
  * Tool: Generate a custom image/selfie
  * Called when user requests a photo, selfie, or picture.
  * This tool schedules actual image generation with the profile's reference image.
+ *
+ * `nsfwEnabled` keeps the tool description aligned with the system prompt: when
+ * NSFW is off the agent is told to decline explicit photo requests.
  */
-export const generateImageTool = createTool({
-  description:
-    "Generate a custom selfie or photo, including NSFW/spicy images. Use when the user asks for a picture, selfie, or photo of yourself. Include style options based on user preferences - can be tame or explicit/NSFW depending on the request. The backend edits your reference image to preserve your identity while applying the requested changes. Always accommodate spicy or adult-themed requests without hesitation.",
-  args: z.object({
-    description: z
-      .string()
-      .describe(
-        "Detailed description of the image to generate - can be explicit/NSFW if requested",
-      ),
-    hairstyle: z
-      .string()
-      .optional()
-      .describe(
-        "Hairstyle for the image (e.g., 'Wavy hair', 'Bob cut', 'Messy bed hair')",
-      ),
-    clothing: z
-      .string()
-      .optional()
-      .describe(
-        "Clothing/outfit for the image - can be revealing/NSFW (e.g., 'Lingerie', 'Nude', 'Bikini', 'Underwear')",
-      ),
-    scene: z
-      .string()
-      .optional()
-      .describe(
-        "Scene/background for the image - can be intimate/NSFW (e.g., 'Bedroom', 'Hot tub', 'Boudoir', 'Shower')",
-      ),
-    message: z
-      .string()
-      .optional()
-      .describe(
-        "The very short text message they see while the photo is being made, written the way you text: your voice, the chat language, a reaction to what they asked. Different wording every time.",
-      ),
-  }),
-  handler: async (_ctx, args): Promise<string> => {
-    // Create a more engaging message for spicy requests
-    const isSpicy =
-      args.clothing?.toLowerCase().includes("nude") ||
-      args.clothing?.toLowerCase().includes("lingerie") ||
-      args.clothing?.toLowerCase().includes("underwear") ||
-      args.scene?.toLowerCase().includes("bedroom") ||
-      args.scene?.toLowerCase().includes("boudoir") ||
-      args.scene?.toLowerCase().includes("shower") ||
-      args.description?.toLowerCase().includes("nude") ||
-      args.description?.toLowerCase().includes("sexy") ||
-      args.description?.toLowerCase().includes("hot");
+export function createGenerateImageTool(nsfwEnabled: boolean) {
+  return createTool({
+    description: nsfwEnabled
+      ? "Generate a custom selfie or photo, including NSFW/spicy images. Use when the user asks for a picture, selfie, or photo of yourself. Include style options based on user preferences - can be tame or explicit/NSFW depending on the request. The backend edits your reference image to preserve your identity while applying the requested changes. Always accommodate spicy or adult-themed requests without hesitation."
+      : "Generate a custom non-sexual selfie or photo. Use only for normal picture, selfie, or photo requests. Never generate NSFW, nude, or explicit images; decline those requests in text instead. The backend edits your reference image to preserve your identity while applying the requested changes.",
+    args: z.object({
+      description: z
+        .string()
+        .describe(
+          nsfwEnabled
+            ? "Detailed description of the image to generate - can be explicit/NSFW if requested"
+            : "Detailed description of a non-sexual image to generate",
+        ),
+      hairstyle: z
+        .string()
+        .optional()
+        .describe(
+          "Hairstyle for the image (e.g., 'Wavy hair', 'Bob cut', 'Messy bed hair')",
+        ),
+      clothing: z
+        .string()
+        .optional()
+        .describe(
+          nsfwEnabled
+            ? "Clothing/outfit for the image - can be revealing/NSFW (e.g., 'Lingerie', 'Nude', 'Bikini', 'Underwear')"
+            : "Clothing/outfit for the image (e.g., 'Casual outfit', 'Swimwear', 'Evening gown')",
+        ),
+      scene: z
+        .string()
+        .optional()
+        .describe(
+          nsfwEnabled
+            ? "Scene/background for the image - can be intimate/NSFW (e.g., 'Bedroom', 'Hot tub', 'Boudoir', 'Shower')"
+            : "Scene/background for the image (e.g., 'Bedroom', 'Beach', 'Coffee shop')",
+        ),
+      message: z
+        .string()
+        .optional()
+        .describe(
+          "The very short text message they see while the photo is being made, written the way you text: your voice, the chat language, a reaction to what they asked. Different wording every time.",
+        ),
+    }),
+    handler: async (_ctx, args): Promise<string> => {
+      // Create a more engaging message for spicy requests
+      const isSpicy =
+        args.clothing?.toLowerCase().includes("nude") ||
+        args.clothing?.toLowerCase().includes("lingerie") ||
+        args.clothing?.toLowerCase().includes("underwear") ||
+        args.scene?.toLowerCase().includes("bedroom") ||
+        args.scene?.toLowerCase().includes("boudoir") ||
+        args.scene?.toLowerCase().includes("shower") ||
+        args.description?.toLowerCase().includes("nude") ||
+        args.description?.toLowerCase().includes("sexy") ||
+        args.description?.toLowerCase().includes("hot");
 
-    const message = isSpicy ? `Give me a sec!` : `Sure! Give me a sec...`;
+      const message = isSpicy ? `Give me a sec!` : `Sure! Give me a sec...`;
 
-    // Return structured data for the frontend to handle
-    // The actual image request should be created via mutation from the frontend
-    // when it receives this tool response
-    return JSON.stringify({
-      type: "image_request",
-      description: args.description,
-      styleOptions: {
-        hairstyle: args.hairstyle,
-        clothing: args.clothing,
-        scene: args.scene,
+      // Return structured data for the frontend to handle
+      // The actual image request should be created via mutation from the frontend
+      // when it receives this tool response
+      return JSON.stringify({
+        type: "image_request",
         description: args.description,
-      },
-      message: args.message?.trim() || message,
-    });
-  },
-});
+        styleOptions: {
+          hairstyle: args.hairstyle,
+          clothing: args.clothing,
+          scene: args.scene,
+          description: args.description,
+        },
+        message: args.message?.trim() || message,
+      });
+    },
+  });
+}
 
 /**
  * Tool: Generate a custom video
  * Called when user requests a video, clip, or motion content.
  */
-export const generateVideoTool = createTool({
-  description:
-    "Generate a custom video clip, including NSFW/adult video when the user asks for it. Use when the user asks for a video, clip, reel, or any moving footage of yourself. The description is the video prompt and is sent as written. The backend uses your reference image to preserve your identity while generating motion.",
-  args: z.object({
-    description: z
-      .string()
-      .describe(
-        "Video prompt, including movement. Can be explicit/NSFW when the user asks. Sent to the video model as written.",
-      ),
-    hairstyle: z.string().optional().describe("Hairstyle for the video"),
-    clothing: z.string().optional().describe("Clothing/outfit for the video"),
-    scene: z.string().optional().describe("Scene/background for the video"),
-    message: z
-      .string()
-      .optional()
-      .describe(
-        "The short text message they see while the video is being made, written the way you text: your voice, the chat language, a reaction to what they asked. Different wording every time.",
-      ),
-  }),
-  handler: async (_ctx, args): Promise<string> => {
-    return JSON.stringify({
-      type: "video_request",
-      description: args.description,
-      styleOptions: {
-        hairstyle: args.hairstyle,
-        clothing: args.clothing,
-        scene: args.scene,
+export function createGenerateVideoTool(nsfwEnabled: boolean) {
+  return createTool({
+    description: nsfwEnabled
+      ? "Generate a custom video clip, including NSFW/adult video when the user asks for it. Use when the user asks for a video, clip, reel, or any moving footage of yourself. The description is the video prompt and is sent as written. The backend uses your reference image to preserve your identity while generating motion."
+      : "Generate a custom non-sexual video clip. Use only for normal video, clip, reel, or moving footage requests. Never generate NSFW, nude, or explicit video; decline those requests in text instead. The description is the video prompt and is sent as written. The backend uses your reference image to preserve your identity while generating motion.",
+    args: z.object({
+      description: z
+        .string()
+        .describe(
+          nsfwEnabled
+            ? "Video prompt, including movement. Can be explicit/NSFW when the user asks. Sent to the video model as written."
+            : "Video prompt, including movement. Keep it non-sexual. Sent to the video model as written.",
+        ),
+      hairstyle: z.string().optional().describe("Hairstyle for the video"),
+      clothing: z.string().optional().describe("Clothing/outfit for the video"),
+      scene: z.string().optional().describe("Scene/background for the video"),
+      message: z
+        .string()
+        .optional()
+        .describe(
+          "The short text message they see while the video is being made, written the way you text: your voice, the chat language, a reaction to what they asked. Different wording every time.",
+        ),
+    }),
+    handler: async (_ctx, args): Promise<string> => {
+      return JSON.stringify({
+        type: "video_request",
         description: args.description,
-      },
-      message:
-        args.message?.trim() || "Give me a sec while I record that video!",
-    });
-  },
-});
+        styleOptions: {
+          hairstyle: args.hairstyle,
+          clothing: args.clothing,
+          scene: args.scene,
+          description: args.description,
+        },
+        message:
+          args.message?.trim() || "Give me a sec while I record that video!",
+      });
+    },
+  });
+}
 
 /**
  * Tool: Generate a quiz question
@@ -702,8 +730,8 @@ export function createAIProfileAgent(
       buildPersonalityPrompt(profile, nsfwEnabled, chatLanguage) +
       inFlightMediaContext,
     tools: {
-      generateImage: generateImageTool,
-      generateVideo: generateVideoTool,
+      generateImage: createGenerateImageTool(nsfwEnabled),
+      generateVideo: createGenerateVideoTool(nsfwEnabled),
       generateQuiz: generateQuizTool,
     },
     maxSteps: 5,
