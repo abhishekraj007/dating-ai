@@ -1,41 +1,24 @@
-import Replicate from "replicate";
 import {
-  FAL_GPT_IMAGE_2_MODEL,
-  FAL_QWEN_IMAGE_EDIT_MODEL,
+  FAL_FLUX_3_1_MODEL,
+  FAL_GPT_IMAGE_2_6_SUNBURST_MODEL,
+  FAL_SEEDREAM_5_5_MODEL,
 } from "./profileGen/imageModelOptions";
 
 export {
-  FAL_GPT_IMAGE_2_MODEL,
-  FAL_QWEN_IMAGE_EDIT_MODEL,
+  FAL_FLUX_3_1_MODEL,
+  FAL_GPT_IMAGE_2_6_SUNBURST_MODEL,
+  FAL_SEEDREAM_5_5_MODEL,
   IMAGE_GENERATION_MODEL_OPTIONS,
   normalizeImageGenerationModel,
 } from "./profileGen/imageModelOptions";
 export type { ImageGenerationModelOption } from "./profileGen/imageModelOptions";
 
-const replicate = new Replicate({
-  auth: process.env.REPLICATE_API_TOKEN,
-});
-
 const DEV_IMAGE_GENERATION_DELAY_MS = 10_000;
-
-type ReplicateModelId = `${string}/${string}` | `${string}/${string}:${string}`;
 
 type ImageModelAttempt = {
   model: string;
   error: string;
 };
-
-type ImageModelConfig = {
-  id: ReplicateModelId;
-  supportsGenerationWithoutReference: boolean;
-  buildInput: (args: {
-    prompt: string;
-    aspectRatio: string;
-    referenceImageUrls: string[];
-  }) => Record<string, unknown>;
-};
-
-type FalPrimaryModel = "gpt-image-2" | "qwen-image-2-edit";
 
 export type ImageGenerationResult =
   | {
@@ -50,19 +33,47 @@ export type ImageGenerationResult =
     };
 
 // ---------------------------------------------------------------------------
-// fal.ai GPT-Image-2 (primary model)
+// fal.ai model chain
 // ---------------------------------------------------------------------------
 
 const FAL_BASE_URL = "https://fal.run";
 
+type FalImageModel = "gpt-image-2.6-sunburst" | "seedream-5.5" | "flux-3.1";
+
+type FalModelConfig = {
+  id: FalImageModel;
+  name: string;
+  textToImageEndpoint: string;
+  editEndpoint: string;
+};
+
+const FAL_IMAGE_MODELS: FalModelConfig[] = [
+  {
+    id: "gpt-image-2.6-sunburst",
+    name: FAL_GPT_IMAGE_2_6_SUNBURST_MODEL,
+    textToImageEndpoint: `${FAL_BASE_URL}/openai/gpt-image-2.6/sunburst/text-to-image`,
+    editEndpoint: `${FAL_BASE_URL}/openai/gpt-image-2.6/sunburst/edit`,
+  },
+  {
+    id: "seedream-5.5",
+    name: FAL_SEEDREAM_5_5_MODEL,
+    textToImageEndpoint: `${FAL_BASE_URL}/bytedance/seedream/v5.5/text-to-image`,
+    editEndpoint: `${FAL_BASE_URL}/bytedance/seedream/v5.5/edit`,
+  },
+  {
+    id: "flux-3.1",
+    name: FAL_FLUX_3_1_MODEL,
+    textToImageEndpoint: `${FAL_BASE_URL}/blackforestlabs/flux-3.1/text-to-image`,
+    editEndpoint: `${FAL_BASE_URL}/blackforestlabs/flux-3.1/edit-image`,
+  },
+];
+
 /**
  * Map common aspect-ratio strings (e.g. "3:4", "9:16") to the preset
- * `image_size` names accepted by fal.ai's GPT-Image-2 endpoint.
- * Falls back to "landscape_4_3" when no match is found.
+ * `image_size` names accepted by the fal.ai GPT Image and Seedream endpoints.
+ * Falls back to "portrait_4_3" when no match is found.
  */
-function mapAspectRatioToFalSize(
-  aspectRatio: string,
-): string | { width: number; height: number } {
+function mapAspectRatioToFalSize(aspectRatio: string): string {
   const presets: Record<string, string> = {
     "1:1": "square",
     "4:3": "landscape_4_3",
@@ -71,6 +82,50 @@ function mapAspectRatioToFalSize(
     "9:16": "portrait_16_9",
   };
   return presets[aspectRatio] ?? "portrait_4_3";
+}
+
+function buildFalRequestBody(args: {
+  model: FalImageModel;
+  prompt: string;
+  aspectRatio: string;
+  referenceImageUrls: string[];
+  enableSafety?: boolean;
+}): Record<string, unknown> {
+  const hasReference = args.referenceImageUrls.length > 0;
+  const referenceInput = hasReference
+    ? { image_urls: args.referenceImageUrls }
+    : {};
+
+  if (args.model === "gpt-image-2.6-sunburst") {
+    return {
+      prompt: args.prompt,
+      quality: "medium",
+      output_format: "webp",
+      num_images: 1,
+      image_size: mapAspectRatioToFalSize(args.aspectRatio),
+      enable_safety_checker: args.enableSafety !== false,
+      ...referenceInput,
+    };
+  }
+
+  if (args.model === "seedream-5.5") {
+    return {
+      prompt: args.prompt,
+      output_format: "jpeg",
+      num_images: 1,
+      image_size: mapAspectRatioToFalSize(args.aspectRatio),
+      enable_safety_checker: args.enableSafety !== false,
+      ...referenceInput,
+    };
+  }
+
+  return {
+    prompt: args.prompt,
+    output_format: "jpeg",
+    aspect_ratio: args.aspectRatio,
+    safety_tolerance: args.enableSafety === false ? 4 : 2,
+    ...referenceInput,
+  };
 }
 
 type FalImageResponse = {
@@ -83,56 +138,28 @@ type FalImageResponse = {
   }>;
 };
 
-/**
- * Generate an image using fal.ai GPT-Image-2.
- * Uses the text-to-image endpoint when no reference images are provided,
- * and the edit endpoint when reference images are available.
- */
 async function generateWithFal(args: {
   prompt: string;
   aspectRatio: string;
   referenceImageUrls: string[];
-  model: FalPrimaryModel;
+  model: FalModelConfig;
   enableSafety?: boolean;
-}): Promise<{ imageUrl: string } | null> {
+}): Promise<{ imageUrl: string }> {
   const falKey = process.env.FAL_KEY;
-  if (!falKey) return null;
+  if (!falKey) throw new Error("FAL_KEY is not configured");
 
-  const hasReference = args.referenceImageUrls.length > 0;
   const endpoint =
-    args.model === "qwen-image-2-edit"
-      ? `${FAL_BASE_URL}/fal-ai/qwen-image-2/edit`
-      : hasReference
-        ? `${FAL_BASE_URL}/openai/gpt-image-2/edit`
-        : `${FAL_BASE_URL}/openai/gpt-image-2`;
+    args.referenceImageUrls.length > 0
+      ? args.model.editEndpoint
+      : args.model.textToImageEndpoint;
 
-  const body: Record<string, unknown> =
-    args.model === "qwen-image-2-edit"
-      ? {
-          prompt: args.prompt,
-          output_format: "webp",
-          num_images: 1,
-          image_urls: args.referenceImageUrls,
-          enable_safety_checker: Boolean(args.enableSafety),
-        }
-      : {
-          prompt: args.prompt,
-          quality: "medium",
-          output_format: "webp",
-          num_images: 1,
-          image_size: "portrait_4_3",
-        };
-
-  if (args.model === "gpt-image-2" && hasReference) {
-    body.image_urls = args.referenceImageUrls;
-    // Force a fresh frame instead of "auto". With "auto" the edit endpoint
-    // matches the reference image's framing and head crop, which causes
-    // every showcase slot to mirror the avatar's pose. Mapping from the
-    // requested aspect ratio lets the prompt drive composition.
-    body.image_size = mapAspectRatioToFalSize(args.aspectRatio);
-  } else if (args.model === "gpt-image-2") {
-    body.image_size = mapAspectRatioToFalSize(args.aspectRatio);
-  }
+  const body = buildFalRequestBody({
+    model: args.model.id,
+    prompt: args.prompt,
+    aspectRatio: args.aspectRatio,
+    referenceImageUrls: args.referenceImageUrls,
+    enableSafety: args.enableSafety,
+  });
 
   const response = await fetch(endpoint, {
     method: "POST",
@@ -158,41 +185,27 @@ async function generateWithFal(args: {
 }
 
 // ---------------------------------------------------------------------------
-// Replicate fallback chain
+// Public API
 // ---------------------------------------------------------------------------
 
-const IMAGE_MODEL_CHAIN: ImageModelConfig[] = [
-  {
-    id: "google/nano-banana-2",
-    supportsGenerationWithoutReference: true,
-    buildInput: ({ prompt, aspectRatio, referenceImageUrls }) => ({
-      prompt,
-      image_input: referenceImageUrls,
-      aspect_ratio: aspectRatio,
-      resolution: "1K",
-      output_format: "jpg",
-    }),
-  },
-  {
-    id: "bytedance/seedream-5-lite",
-    supportsGenerationWithoutReference: true,
-    buildInput: ({ prompt, aspectRatio, referenceImageUrls }) => ({
-      prompt,
-      image_input: referenceImageUrls,
-      aspect_ratio: aspectRatio,
-      size: "2K",
-    }),
-  },
-  {
-    id: "qwen/qwen-image-edit-2511",
-    supportsGenerationWithoutReference: false,
-    buildInput: ({ prompt, aspectRatio, referenceImageUrls }) => ({
-      prompt,
-      image: referenceImageUrls,
-      aspect_ratio: aspectRatio,
-    }),
-  },
-];
+function falModelFromName(modelName: string): FalModelConfig | undefined {
+  return FAL_IMAGE_MODELS.find((model) => model.name === modelName);
+}
+
+function buildImageGenerationAttempts(
+  preferredModel?: string,
+): FalModelConfig[] {
+  const preferred = preferredModel
+    ? falModelFromName(preferredModel)
+    : undefined;
+  if (!preferred) {
+    return FAL_IMAGE_MODELS;
+  }
+  return [
+    preferred,
+    ...FAL_IMAGE_MODELS.filter((model) => model.id !== preferred.id),
+  ];
+}
 
 // NOTE: We intentionally do NOT include "freckles and marks" here.
 // Image models treat every mention of a skin feature as an emphasis cue and
@@ -210,210 +223,14 @@ const IMAGE_MODEL_CHAIN: ImageModelConfig[] = [
 const REFERENCE_IMAGE_CONSISTENCY_PREFIX =
   "The person in the reference image is the same person in this image. Treat the reference as an identity reference only, never as a pose or composition template. Preserve only their facial identity: face shape, skin tone, eye color, eyebrow shape, hair color and texture. Do not copy the reference image's gaze direction, eye line, head angle, facial expression, crop, or camera angle. Their pose, body framing, outfit, setting, and lighting must follow the description below.";
 
-function extractImageUrl(output: unknown): string | null {
-  if (typeof output === "string") {
-    return output;
-  }
-
-  if (output instanceof URL) {
-    return output.toString();
-  }
-
-  if (Array.isArray(output)) {
-    for (const item of output) {
-      const url = extractImageUrl(item);
-      if (url) {
-        return url;
-      }
-    }
-    return null;
-  }
-
-  if (!output || typeof output !== "object") {
-    return null;
-  }
-
-  const fileLike = output as {
-    url?: () => unknown;
-    toString?: () => string;
-  };
-
-  if (typeof fileLike.url === "function") {
-    const urlValue = fileLike.url();
-    if (typeof urlValue === "string") {
-      return urlValue;
-    }
-    if (urlValue instanceof URL) {
-      return urlValue.toString();
-    }
-  }
-
-  if (typeof fileLike.toString === "function") {
-    const stringValue = fileLike.toString();
-    if (
-      stringValue.startsWith("http://") ||
-      stringValue.startsWith("https://")
-    ) {
-      return stringValue;
-    }
-  }
-
-  return null;
-}
-
-// ---------------------------------------------------------------------------
-// Public API
-// ---------------------------------------------------------------------------
-
 export function imageGenerationModelName(
   isDev: boolean,
   preferredModel?: string,
 ): string {
   if (isDev) return "picsum.photos (dev)";
-  const falAvailable = Boolean(process.env.FAL_KEY);
-  const replicateChain = IMAGE_MODEL_CHAIN.map((m) => m.id).join(" -> ");
-  const defaultChain = falAvailable
-    ? `${FAL_GPT_IMAGE_2_MODEL} -> ${replicateChain}`
-    : replicateChain;
-  if (preferredModel) {
-    return `${preferredModel} -> ${defaultChain}`;
-  }
-  return defaultChain;
-}
-
-type FalGenerationAttempt = {
-  kind: "fal";
-  model: FalPrimaryModel;
-  name: string;
-};
-
-type ReplicateGenerationAttempt = {
-  kind: "replicate";
-  config: ImageModelConfig;
-};
-
-type ImageGenerationAttempt = FalGenerationAttempt | ReplicateGenerationAttempt;
-
-function falModelName(model: FalPrimaryModel): string {
-  return model === "qwen-image-2-edit"
-    ? FAL_QWEN_IMAGE_EDIT_MODEL
-    : FAL_GPT_IMAGE_2_MODEL;
-}
-
-function falModelFromName(modelName: string): FalPrimaryModel | null {
-  if (modelName === FAL_GPT_IMAGE_2_MODEL) {
-    return "gpt-image-2";
-  }
-  if (modelName === FAL_QWEN_IMAGE_EDIT_MODEL) {
-    return "qwen-image-2-edit";
-  }
-  return null;
-}
-
-function buildImageGenerationAttempts(args: {
-  preferredModel?: string;
-  primaryFalModel?: FalPrimaryModel;
-}): ImageGenerationAttempt[] {
-  const attempts: ImageGenerationAttempt[] = [];
-  const seen = new Set<string>();
-
-  const addFal = (model: FalPrimaryModel) => {
-    const name = falModelName(model);
-    if (seen.has(name)) {
-      return;
-    }
-    seen.add(name);
-    attempts.push({ kind: "fal", model, name });
-  };
-
-  const addReplicate = (config: ImageModelConfig) => {
-    if (seen.has(config.id)) {
-      return;
-    }
-    seen.add(config.id);
-    attempts.push({ kind: "replicate", config });
-  };
-
-  const preferredFalModel = args.preferredModel
-    ? falModelFromName(args.preferredModel)
-    : null;
-  if (preferredFalModel) {
-    addFal(preferredFalModel);
-  } else if (args.preferredModel) {
-    const replicateModel = IMAGE_MODEL_CHAIN.find(
-      (model) => model.id === args.preferredModel,
-    );
-    if (replicateModel) {
-      addReplicate(replicateModel);
-    }
-  }
-
-  if (process.env.FAL_KEY) {
-    const defaultFalModels: FalPrimaryModel[] =
-      args.primaryFalModel === "qwen-image-2-edit"
-        ? ["qwen-image-2-edit", "gpt-image-2"]
-        : ["gpt-image-2"];
-    for (const model of defaultFalModels) {
-      addFal(model);
-    }
-  }
-
-  for (const model of IMAGE_MODEL_CHAIN) {
-    addReplicate(model);
-  }
-
-  return attempts;
-}
-
-async function runImageGenerationAttempt(
-  attempt: ImageGenerationAttempt,
-  args: {
-    prompt: string;
-    aspectRatio: string;
-    referenceImageUrls: string[];
-    enableSafety?: boolean;
-  },
-): Promise<{ imageUrl: string; model: string }> {
-  if (attempt.kind === "fal") {
-    if (
-      attempt.model === "qwen-image-2-edit" &&
-      args.referenceImageUrls.length === 0
-    ) {
-      throw new Error("Skipped because this model requires a reference image");
-    }
-
-    const result = await generateWithFal({
-      prompt: args.prompt,
-      aspectRatio: args.aspectRatio,
-      referenceImageUrls: args.referenceImageUrls,
-      model: attempt.model,
-      enableSafety: args.enableSafety,
-    });
-    if (!result) {
-      throw new Error("Provider returned no image URL");
-    }
-    return { imageUrl: result.imageUrl, model: attempt.name };
-  }
-
-  if (
-    args.referenceImageUrls.length === 0 &&
-    !attempt.config.supportsGenerationWithoutReference
-  ) {
-    throw new Error("Skipped because this model requires a reference image");
-  }
-
-  const output = await replicate.run(attempt.config.id, {
-    input: attempt.config.buildInput({
-      prompt: args.prompt,
-      aspectRatio: args.aspectRatio,
-      referenceImageUrls: args.referenceImageUrls,
-    }),
-  });
-  const imageUrl = extractImageUrl(output);
-  if (!imageUrl) {
-    throw new Error("No image URL returned from provider");
-  }
-  return { imageUrl, model: attempt.config.id };
+  return buildImageGenerationAttempts(preferredModel)
+    .map((model) => model.name)
+    .join(" -> ");
 }
 
 export async function generateImageWithFallback(args: {
@@ -421,7 +238,6 @@ export async function generateImageWithFallback(args: {
   aspectRatio: string;
   referenceImageUrls?: string[];
   applyReferenceConsistencyPrefix?: boolean;
-  primaryFalModel?: FalPrimaryModel;
   preferredModel?: string;
   enableSafety?: boolean;
   isDev: boolean;
@@ -463,40 +279,34 @@ export async function generateImageWithFallback(args: {
       : args.prompt;
 
   const attempts: ImageModelAttempt[] = [];
-  const generationAttempts = buildImageGenerationAttempts({
-    preferredModel: args.preferredModel,
-    primaryFalModel: args.primaryFalModel,
-  });
+  const generationAttempts = buildImageGenerationAttempts(args.preferredModel);
+  const hasFalKey = Boolean(process.env.FAL_KEY);
 
   for (const generationAttempt of generationAttempts) {
-    const modelName =
-      generationAttempt.kind === "fal"
-        ? generationAttempt.name
-        : generationAttempt.config.id;
-
-    if (generationAttempt.kind === "fal" && !process.env.FAL_KEY) {
+    if (!hasFalKey) {
       attempts.push({
-        model: modelName,
+        model: generationAttempt.name,
         error: "FAL_KEY is not configured",
       });
       continue;
     }
 
     try {
-      const result = await runImageGenerationAttempt(generationAttempt, {
+      const result = await generateWithFal({
         prompt,
         aspectRatio: args.aspectRatio,
         referenceImageUrls,
+        model: generationAttempt,
         enableSafety: args.enableSafety,
       });
       return {
         success: true,
         imageUrl: result.imageUrl,
-        model: result.model,
+        model: generationAttempt.name,
       };
     } catch (error) {
       attempts.push({
-        model: modelName,
+        model: generationAttempt.name,
         error: error instanceof Error ? error.message : "Unknown error",
       });
     }

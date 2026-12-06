@@ -11,9 +11,9 @@ Add these variables to your `packages/backend/.env` file (create it if it doesn'
 # Get from: https://vercel.com/docs/ai-gateway
 AI_GATEWAY_API_KEY=your_vercel_ai_gateway_key_here
 
-# Replicate API Key (for Qwen-Image and Qwen-Image-Edit)
-# Get from: https://replicate.com/account/api-tokens
-REPLICATE_API_KEY=your_replicate_api_key_here
+# fal.ai API Key (for image and video generation)
+# Get from: https://fal.ai/dashboard/keys
+FAL_KEY=your_fal_key_here
 
 # Cloudflare R2 (Already configured in your existing setup)
 # Make sure these are still present:
@@ -35,18 +35,19 @@ REPLICATE_API_KEY=your_replicate_api_key_here
 
 The AI Gateway allows you to access GPT-5.1 with built-in rate limiting, caching, and cost controls.
 
-#### 2. Replicate (for Image Generation)
+#### 2. fal.ai (for Image and Video Generation)
 
-1. Go to [Replicate](https://replicate.com/account/api-tokens)
+1. Go to [fal.ai](https://fal.ai/dashboard/keys)
 2. Sign up or log in
-3. Navigate to API tokens section
-4. Generate a new API token
-5. Copy the token to `REPLICATE_API_KEY` in `.env`
+3. Navigate to the API keys section
+4. Generate a new key
+5. Copy the key to `FAL_KEY` in `.env`
 
-Replicate is used for:
+fal.ai is used for:
 
-- `qwen-image`: Generating AI profile photos
-- `qwen-image-edit`: Creating custom selfies for conversations
+- Profile and showcase images: GPT Image 2.6 Sunburst, with Seedream 5.5 and FLUX 3.1 as fallbacks
+- Chat selfies: the same GPT Image 2.6 Sunburst → Seedream 5.5 → FLUX 3.1 chain with the profile avatar as a reference
+- Video generation
 
 #### 3. Cloudflare R2 (Image Storage)
 
@@ -69,7 +70,7 @@ After adding the environment variables:
 
 2. The agent will automatically use AI Gateway for GPT-5.1 chat responses
 
-3. Image generation will use Replicate when:
+3. Image generation will use fal.ai when:
    - Creating custom AI characters (10 credits)
    - Requesting selfies from AI profiles (5 credits)
 
@@ -95,4 +96,4 @@ The dating AI uses the Convex Agent component with:
 - Never commit `.env` files to git
 - Keep API keys secure and rotate them regularly
 - Set up proper rate limits in AI Gateway
-- Monitor Replicate usage to control costs
+- Monitor fal.ai usage to control costs

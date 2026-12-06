@@ -575,7 +575,7 @@ export function AddCharacterDialog({
               </Select>
               <p className="text-xs text-muted-foreground">
                 Applies to avatar and showcase images. Leave on default to use
-                the automatic fal.ai + Replicate fallback chain.
+                the automatic fal.ai fallback chain.
               </p>
             </div>
 

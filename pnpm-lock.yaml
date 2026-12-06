@@ -37,7 +37,7 @@ importers:
         version: 0.3.2(@ai-sdk/provider-utils@4.0.23(zod@4.3.6))(ai@5.0.153(zod@4.3.6))(convex-helpers@0.1.114(@standard-schema/spec@1.1.0)(convex@1.35.1(react@19.2.0))(hono@4.12.7)(react@19.2.0)(typescript@5.9.3)(zod@4.3.6))(convex@1.35.1(react@19.2.0))(react@19.2.0)
       '@convex-dev/better-auth':
         specifier: 'catalog:'
-        version: 0.9.11(@standard-schema/spec@1.1.0)(better-auth@1.3.27(next@16.3.1(@babel/core@7.29.0)(@opentelemetry/api@1.9.0)(@types/node@20.19.37)(babel-plugin-react-compiler@1.0.0)(react-dom@19.2.0(react@19.2.0))(react@19.2.0))(react-dom@19.2.0(react@19.2.0))(react@19.2.0))(convex@1.35.1(react@19.2.0))(hono@4.12.7)(react-dom@19.2.0(react@19.2.0))(react@19.2.0)(typescript@5.9.3)
+        version: 0.9.11(@standard-schema/spec@1.1.0)(better-auth@1.3.27(react-dom@19.2.0(react@19.2.0))(react@19.2.0)(svelte@5.53.11))(convex@1.35.1(react@19.2.0))(hono@4.12.7)(react-dom@19.2.0(react@19.2.0))(react@19.2.0)(typescript@5.9.3)
       '@convex-dev/polar':
         specifier: ^0.6.4
         version: 0.6.4(@polar-sh/checkout@0.2.0(@stripe/react-stripe-js@4.0.2(@stripe/stripe-js@7.9.0)(react-dom@19.2.0(react@19.2.0))(react@19.2.0))(@stripe/stripe-js@7.9.0)(@types/react-dom@19.1.11(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.2.0(react@19.2.0))(react-is@19.2.4)(react@19.2.0)(redux@5.0.1))(@polar-sh/sdk@0.40.3)(@standard-schema/spec@1.1.0)(convex@1.35.1(react@19.2.0))(hono@4.12.7)(react-dom@19.2.0(react@19.2.0))(react@19.2.0)(typescript@5.9.3)(zod@4.3.6)
@@ -173,13 +173,13 @@ importers:
         version: 7.25.9
       '@better-auth/expo':
         specifier: 1.3.27
-        version: 1.3.27(better-auth@1.3.27(react-dom@19.2.0(react@19.2.0))(react@19.2.0))(expo-constants@55.0.15)(expo-crypto@55.0.14(expo@55.0.19))(expo-linking@55.0.14)(expo-secure-store@55.0.13(expo@55.0.19))(expo-web-browser@55.0.14(expo@55.0.19)(react-native@0.83.6(@babel/core@7.29.0)(@react-native/metro-config@0.85.2(@babel/core@7.29.0))(@types/react@19.2.14)(react@19.2.0)))
+        version: 1.3.27(better-auth@1.3.27(react-dom@19.2.0(react@19.2.0))(react@19.2.0)(svelte@5.53.11))(expo-constants@55.0.15)(expo-crypto@55.0.14(expo@55.0.19))(expo-linking@55.0.14)(expo-secure-store@55.0.13(expo@55.0.19))(expo-web-browser@55.0.14(expo@55.0.19)(react-native@0.83.6(@babel/core@7.29.0)(@react-native/metro-config@0.85.2(@babel/core@7.29.0))(@types/react@19.2.14)(react@19.2.0)))
       '@convex-dev/agent':
         specifier: ^0.3.0
         version: 0.3.2(@ai-sdk/provider-utils@4.0.23(zod@4.3.6))(ai@5.0.153(zod@4.3.6))(convex-helpers@0.1.114(@standard-schema/spec@1.1.0)(convex@1.35.1(react@19.2.0))(hono@4.12.7)(react@19.2.0)(typescript@5.9.3)(zod@4.3.6))(convex@1.35.1(react@19.2.0))(react@19.2.0)
       '@convex-dev/better-auth':
         specifier: ^0.9.1
-        version: 0.9.11(@standard-schema/spec@1.1.0)(better-auth@1.3.27(next@16.3.1(@babel/core@7.29.0)(@opentelemetry/api@1.9.0)(@types/node@20.19.37)(babel-plugin-react-compiler@1.0.0)(react-dom@19.2.0(react@19.2.0))(react@19.2.0))(react-dom@19.2.0(react@19.2.0))(react@19.2.0))(convex@1.35.1(react@19.2.0))(hono@4.12.7)(react-dom@19.2.0(react@19.2.0))(react@19.2.0)(typescript@5.9.3)
+        version: 0.9.11(@standard-schema/spec@1.1.0)(better-auth@1.3.27(react-dom@19.2.0(react@19.2.0))(react@19.2.0)(svelte@5.53.11))(convex@1.35.1(react@19.2.0))(hono@4.12.7)(react-dom@19.2.0(react@19.2.0))(react@19.2.0)(typescript@5.9.3)
       '@dating-ai/backend':
         specifier: workspace:*
         version: link:../../packages/backend
@@ -417,7 +417,7 @@ importers:
         version: 1.3.0(@types/react@19.2.14)(react-dom@19.2.0(react@19.2.0))(react@19.2.0)
       '@convex-dev/better-auth':
         specifier: 'catalog:'
-        version: 0.9.11(@standard-schema/spec@1.1.0)(better-auth@1.3.27(next@16.3.1(@babel/core@7.29.0)(@opentelemetry/api@1.9.0)(@types/node@20.19.37)(babel-plugin-react-compiler@1.0.0)(react-dom@19.2.0(react@19.2.0))(react@19.2.0))(react-dom@19.2.0(react@19.2.0))(react@19.2.0))(convex@1.35.1(react@19.2.0))(hono@4.12.7)(react-dom@19.2.0(react@19.2.0))(react@19.2.0)(typescript@5.9.3)
+        version: 0.9.11(@standard-schema/spec@1.1.0)(better-auth@1.3.27(react-dom@19.2.0(react@19.2.0))(react@19.2.0)(svelte@5.53.11))(convex@1.35.1(react@19.2.0))(hono@4.12.7)(react-dom@19.2.0(react@19.2.0))(react@19.2.0)(typescript@5.9.3)
       '@dating-ai/backend':
         specifier: workspace:*
         version: link:../../packages/backend
@@ -520,13 +520,13 @@ importers:
         version: 2.0.57(zod@4.3.6)
       '@better-auth/expo':
         specifier: 1.3.27
-        version: 1.3.27(better-auth@1.3.27(react-dom@19.2.0(react@19.2.0))(react@19.2.0))(expo-constants@55.0.15)(expo-crypto@55.0.14(expo@55.0.19))(expo-linking@55.0.14)(expo-secure-store@55.0.13(expo@55.0.19))(expo-web-browser@55.0.14(expo@55.0.19)(react-native@0.83.6(@babel/core@7.29.0)(@react-native/metro-config@0.85.2(@babel/core@7.29.0))(@types/react@19.2.14)(react@19.2.0)))
+        version: 1.3.27(better-auth@1.3.27(react-dom@19.2.0(react@19.2.0))(react@19.2.0)(svelte@5.53.11))(expo-constants@55.0.15)(expo-crypto@55.0.14(expo@55.0.19))(expo-linking@55.0.14)(expo-secure-store@55.0.13(expo@55.0.19))(expo-web-browser@55.0.14(expo@55.0.19)(react-native@0.83.6(@babel/core@7.29.0)(@react-native/metro-config@0.85.2(@babel/core@7.29.0))(@types/react@19.2.14)(react@19.2.0)))
       '@convex-dev/agent':
         specifier: ^0.3.0
         version: 0.3.2(@ai-sdk/provider-utils@4.0.23(zod@4.3.6))(ai@5.0.153(zod@4.3.6))(convex-helpers@0.1.114(@standard-schema/spec@1.1.0)(convex@1.35.1(react@19.2.0))(hono@4.12.7)(react@19.2.0)(typescript@5.9.3)(zod@4.3.6))(convex@1.35.1(react@19.2.0))(react@19.2.0)
       '@convex-dev/better-auth':
         specifier: 'catalog:'
-        version: 0.9.11(@standard-schema/spec@1.1.0)(better-auth@1.3.27(next@16.3.1(@babel/core@7.29.0)(@opentelemetry/api@1.9.0)(@types/node@20.19.37)(babel-plugin-react-compiler@1.0.0)(react-dom@19.2.0(react@19.2.0))(react@19.2.0))(react-dom@19.2.0(react@19.2.0))(react@19.2.0))(convex@1.35.1(react@19.2.0))(hono@4.12.7)(react-dom@19.2.0(react@19.2.0))(react@19.2.0)(typescript@5.9.3)
+        version: 0.9.11(@standard-schema/spec@1.1.0)(better-auth@1.3.27(react-dom@19.2.0(react@19.2.0))(react@19.2.0)(svelte@5.53.11))(convex@1.35.1(react@19.2.0))(hono@4.12.7)(react-dom@19.2.0(react@19.2.0))(react@19.2.0)(typescript@5.9.3)
       '@convex-dev/expo-push-notifications':
         specifier: ^0.3.0
         version: 0.3.1(@standard-schema/spec@1.1.0)(convex@1.35.1(react@19.2.0))(hono@4.12.7)(react@19.2.0)(typescript@5.9.3)(zod@4.3.6)
@@ -563,9 +563,6 @@ importers:
       jose:
         specifier: ^6.2.3
         version: 6.2.3
-      replicate:
-        specifier: ^1.4.0
-        version: 1.4.0
       zod:
         specifier: ^4.1.12
         version: 4.3.6
@@ -4055,6 +4052,9 @@ packages:
   '@smithy/smithy-client@4.12.5':
     resolution: {integrity: sha512-UqwYawyqSr/aog8mnLnfbPurS0gi4G7IYDcD28cUIBhsvWs1+rQcL2IwkUQ+QZ7dibaoRzhNF99fAQ9AUcO00w==}
     engines: {node: '>=18.0.0'}
+    deprecated: |-
+      Deprecated due to a bug in custom logger data redaction. Upgrade to the latest version. If you used a custom logger with
+        this version, review your logs and rotate any credentials or other secrets. See https://github.com/aws/aws-sdk-js-v3/issues/8393.
 
   '@smithy/types@4.13.1':
     resolution: {integrity: sha512-787F3yzE2UiJIQ+wYW1CVg2odHjmaWLGksnKQHUrK/lYZSEcy1msuLVvxaR/sI2/aDe9U+TBuLsXnr3vod1g0g==}
@@ -5815,6 +5815,7 @@ packages:
   eslint@9.39.4:
     resolution: {integrity: sha512-XoMjdBOwe/esVgEvLmNsD3IRHkm7fbKIUGvrleloJXUZgDHig2IPWNniv+GwjyJXzuNqVjlr5+4yVUZjycJwfQ==}
     engines: {node: ^18.18.0 || ^20.9.0 || >=21.1.0}
+    deprecated: This version is no longer supported. Please see https://eslint.org/version-support for other options.
     hasBin: true
     peerDependencies:
       jiti: '*'
@@ -5869,10 +5870,6 @@ packages:
 
   eventemitter3@5.0.4:
     resolution: {integrity: sha512-mlsTRyGaPBjPedk6Bvw+aqbsXDtoAyAzm5MO7JgU+yVRyMQ5O8bD4Kcci7BS85f93veegeCPkL8R4GLClnjLFw==}
-
-  events@3.3.0:
-    resolution: {integrity: sha512-mQw+2fkQbALzQ7V0MY0IqdnXNOeTtP4r0lN9z7AAawCXgqea7bDii20AYrIBrFd/Hx0M2Ocz6S111CaFkUcb0Q==}
-    engines: {node: '>=0.8.x'}
 
   eventsource-parser@3.0.6:
     resolution: {integrity: sha512-Vo1ab+QXPzZ4tCa8SwIHJFaSzy4R6SHf7BY79rFBDf0idraZWAkYrDjDj8uWaSm3S2TK+hJ7/t1CEmZ7jXw+pg==}
@@ -8231,10 +8228,6 @@ packages:
     resolution: {integrity: sha512-g8+OnU/L2v+wyiVK+D5fA34J7EH8jZ8DDlvwhRCMxmMj7UCBvxiO1mGeN+36JXIKF4zevU4kRBd8lVgG9vLelA==}
     engines: {node: ^14.17.0 || ^16.13.0 || >=18.0.0}
 
-  process@0.11.10:
-    resolution: {integrity: sha512-cdGef/drWFoydD1JsMzuFf8100nZl+GT+yacc2bEced5f9Rjk4z+WtFUTBu9PhOi9j/jfmBPu0mMEY4wIdAF8A==}
-    engines: {node: '>= 0.6.0'}
-
   progress@2.0.3:
     resolution: {integrity: sha512-7PiHtLll5LdnKIMw100I+8xJXR5gW2QwWYkT6iJva0bXitZKa/XMrSbdmg3r2Xnaidz9Qumd0VPaMrZlF9V9sA==}
     engines: {node: '>=0.4.0'}
@@ -8538,10 +8531,6 @@ packages:
     resolution: {integrity: sha512-tmbWg6W31tQLeB5cdIBOicJDJRR2KzXsV7uSK9iNfLWQ5bIZfxuPEHp7M8wiHyHnn0DD1i7w3Zmin0FtkrwoCQ==}
     engines: {node: '>=0.10.0'}
 
-  readable-stream@4.7.0:
-    resolution: {integrity: sha512-oIGGmcpTLwPga8Bn6/Z75SVaH1z5dUut2ibSyAMVhmUggWpmDn2dapB0n7f8nwaSiRtepAsfJyfXIO5DCVAODg==}
-    engines: {node: ^12.22.0 || ^14.17.0 || >=16.0.0}
-
   recast@0.23.11:
     resolution: {integrity: sha512-YTUo+Flmw4ZXiWfQKGcwwc11KnoRAYgzAE2E7mXKCjSviTKShtxBsN6YUUBB2gtaBzKzeKunxhUwNHQuRryhWA==}
     engines: {node: '>= 4'}
@@ -8608,10 +8597,6 @@ packages:
 
   remeda@2.33.6:
     resolution: {integrity: sha512-tazDGH7s75kUPGBKLvhgBEHMgW+TdDFhjUAMdQj57IoWz6HsGa5D2RX5yDUz6IIqiRRvZiaEHzCzWdTeixc/Kg==}
-
-  replicate@1.4.0:
-    resolution: {integrity: sha512-1ufKejfUVz/azy+5TnzQP7U1+MHVWZ6psnQ06az8byUUnRhT+DZ/MvewzB1NQYBVMgNKR7xPDtTwlcP5nv/5+w==}
-    engines: {git: '>=2.11.0', node: '>=18.0.0', npm: '>=7.19.0', yarn: '>=1.7.0'}
 
   require-directory@2.1.1:
     resolution: {integrity: sha512-fGxEI7+wsG9xrvdjsrlmL22OMTTiHRwAMroiEeMgq8gzoLC/PQr7RsRDSTLUg/bZAZtF+TVIkHc6/4RIKrui+Q==}
@@ -8957,9 +8942,6 @@ packages:
   string.prototype.trimstart@1.0.8:
     resolution: {integrity: sha512-UXSH262CSZY1tfu3G3Secr6uGLCFVPMhIqHjlgCUtCCcgihYc/xKs9djMTMUOb2j1mVSeU8EU6NWc/iQKU6Gfg==}
     engines: {node: '>= 0.4'}
-
-  string_decoder@1.3.0:
-    resolution: {integrity: sha512-hkRX8U1WjJFd8LsDJ2yQ/wWWxaopEsABU1XfkM8A+j0+85JAGppt16cr1Whg6KIbb4okU6Mql6BOj+uup/wKeA==}
 
   stringify-entities@4.0.4:
     resolution: {integrity: sha512-IwfBptatlO+QCJUo19AqvrPNqlVMpW9YEL2LIVY+Rpv2qsjCGxaDLNRgeGsQWJhfItebuJhsGSLjaBbNSQ+ieg==}
@@ -10896,7 +10878,7 @@ snapshots:
       better-call: 1.0.19
       zod: 4.3.6
 
-  '@better-auth/expo@1.3.27(better-auth@1.3.27(react-dom@19.2.0(react@19.2.0))(react@19.2.0))(expo-constants@55.0.15)(expo-crypto@55.0.14(expo@55.0.19))(expo-linking@55.0.14)(expo-secure-store@55.0.13(expo@55.0.19))(expo-web-browser@55.0.14(expo@55.0.19)(react-native@0.83.6(@babel/core@7.29.0)(@react-native/metro-config@0.85.2(@babel/core@7.29.0))(@types/react@19.2.14)(react@19.2.0)))':
+  '@better-auth/expo@1.3.27(better-auth@1.3.27(react-dom@19.2.0(react@19.2.0))(react@19.2.0)(svelte@5.53.11))(expo-constants@55.0.15)(expo-crypto@55.0.14(expo@55.0.19))(expo-linking@55.0.14)(expo-secure-store@55.0.13(expo@55.0.19))(expo-web-browser@55.0.14(expo@55.0.19)(react-native@0.83.6(@babel/core@7.29.0)(@react-native/metro-config@0.85.2(@babel/core@7.29.0))(@types/react@19.2.14)(react@19.2.0)))':
     dependencies:
       '@better-fetch/fetch': 1.1.18
       better-auth: 1.3.27(next@16.3.1(@babel/core@7.29.0)(@opentelemetry/api@1.9.0)(@types/node@20.19.37)(babel-plugin-react-compiler@1.0.0)(react-dom@19.2.0(react@19.2.0))(react@19.2.0))(react-dom@19.2.0(react@19.2.0))(react@19.2.0)(svelte@5.53.11)
@@ -10927,7 +10909,7 @@ snapshots:
       '@ungap/structured-clone': 1.3.0
       react: 19.2.0
 
-  '@convex-dev/better-auth@0.9.11(@standard-schema/spec@1.1.0)(better-auth@1.3.27(next@16.3.1(@babel/core@7.29.0)(@opentelemetry/api@1.9.0)(@types/node@20.19.37)(babel-plugin-react-compiler@1.0.0)(react-dom@19.2.0(react@19.2.0))(react@19.2.0))(react-dom@19.2.0(react@19.2.0))(react@19.2.0))(convex@1.35.1(react@19.2.0))(hono@4.12.7)(react-dom@19.2.0(react@19.2.0))(react@19.2.0)(typescript@5.9.3)':
+  '@convex-dev/better-auth@0.9.11(@standard-schema/spec@1.1.0)(better-auth@1.3.27(react-dom@19.2.0(react@19.2.0))(react@19.2.0)(svelte@5.53.11))(convex@1.35.1(react@19.2.0))(hono@4.12.7)(react-dom@19.2.0(react@19.2.0))(react@19.2.0)(typescript@5.9.3)':
     dependencies:
       better-auth: 1.3.27(next@16.3.1(@babel/core@7.29.0)(@opentelemetry/api@1.9.0)(@types/node@20.19.37)(babel-plugin-react-compiler@1.0.0)(react-dom@19.2.0(react@19.2.0))(react@19.2.0))(react-dom@19.2.0(react@19.2.0))(react@19.2.0)(svelte@5.53.11)
       common-tags: 1.8.2
@@ -17127,9 +17109,6 @@ snapshots:
 
   eventemitter3@5.0.4: {}
 
-  events@3.3.0:
-    optional: true
-
   eventsource-parser@3.0.6: {}
 
   eventsource@3.0.7:
@@ -19928,9 +19907,6 @@ snapshots:
 
   proc-log@4.2.0: {}
 
-  process@0.11.10:
-    optional: true
-
   progress@2.0.3: {}
 
   promise@7.3.1:
@@ -20421,15 +20397,6 @@ snapshots:
 
   react@19.2.0: {}
 
-  readable-stream@4.7.0:
-    dependencies:
-      abort-controller: 3.0.0
-      buffer: 6.0.3
-      events: 3.3.0
-      process: 0.11.10
-      string_decoder: 1.3.0
-    optional: true
-
   recast@0.23.11:
     dependencies:
       ast-types: 0.16.1
@@ -20544,10 +20511,6 @@ snapshots:
       unified: 11.0.5
 
   remeda@2.33.6: {}
-
-  replicate@1.4.0:
-    optionalDependencies:
-      readable-stream: 4.7.0
 
   require-directory@2.1.1: {}
 
@@ -21034,11 +20997,6 @@ snapshots:
       call-bind: 1.0.8
       define-properties: 1.2.1
       es-object-atoms: 1.1.1
-
-  string_decoder@1.3.0:
-    dependencies:
-      safe-buffer: 5.2.1
-    optional: true
 
   stringify-entities@4.0.4:
     dependencies:

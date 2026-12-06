@@ -21,7 +21,6 @@ type ChatMediaPromptMode = "photo" | "video_frame" | "video_motion";
 
 const CHAT_REFERENCE_IMAGE_GENERATION = {
   aspectRatio: "9:16",
-  primaryFalModel: "qwen-image-2-edit" as const,
   devWidth: 512,
   devHeight: 768,
 };
@@ -245,7 +244,6 @@ export async function generateChatReferenceImage(args: {
     prompt: args.prompt,
     aspectRatio: CHAT_REFERENCE_IMAGE_GENERATION.aspectRatio,
     referenceImageUrls: referenceImageUrl ? [referenceImageUrl] : [],
-    primaryFalModel: CHAT_REFERENCE_IMAGE_GENERATION.primaryFalModel,
     enableSafety: args.enableSafety,
     isDev: IS_DEV,
     devWidth: CHAT_REFERENCE_IMAGE_GENERATION.devWidth,
