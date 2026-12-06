@@ -28,6 +28,7 @@ const publicAppConfigValidator = v.object({
   androidAppId: v.string(),
   showMyCreationTab: v.boolean(),
   nsfwEnabledPlatforms: nsfwEnabledPlatformsValidator,
+  semiNsfwEnabledPlatforms: nsfwEnabledPlatformsValidator,
   revenueCatCreditProductIds: v.array(v.string()),
   updatedAt: v.optional(v.number()),
 });
@@ -43,6 +44,7 @@ const adminAppConfigValidator = v.object({
   androidAppId: v.string(),
   showMyCreationTab: v.boolean(),
   nsfwEnabledPlatforms: nsfwEnabledPlatformsValidator,
+  semiNsfwEnabledPlatforms: nsfwEnabledPlatformsValidator,
   revenueCatCreditProductIds: v.array(v.string()),
   updatedAt: v.optional(v.number()),
   updatedBy: v.optional(v.string()),
@@ -80,6 +82,9 @@ export const getPublicAppConfig = query({
       nsfwEnabledPlatforms: normalizeNsfwEnabledPlatforms(
         config?.nsfwEnabledPlatforms,
       ),
+      semiNsfwEnabledPlatforms: normalizeNsfwEnabledPlatforms(
+        config?.semiNsfwEnabledPlatforms,
+      ),
       revenueCatCreditProductIds: resolveRevenueCatCreditProductIds(
         config?.revenueCatCreditProductIds,
       ),
@@ -111,6 +116,9 @@ export const getAdminAppConfig = query({
       showMyCreationTab: config?.showMyCreationTab ?? false,
       nsfwEnabledPlatforms: normalizeNsfwEnabledPlatforms(
         config?.nsfwEnabledPlatforms,
+      ),
+      semiNsfwEnabledPlatforms: normalizeNsfwEnabledPlatforms(
+        config?.semiNsfwEnabledPlatforms,
       ),
       revenueCatCreditProductIds: resolveRevenueCatCreditProductIds(
         config?.revenueCatCreditProductIds,

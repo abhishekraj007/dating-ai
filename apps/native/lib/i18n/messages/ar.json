@@ -369,6 +369,12 @@
     "signInToView": "سجل الدخول لعرض تحميلاتك",
     "empty": "لم يتم رفع أي ملفات بعد"
   },
+  "videoDuration": {
+    "menu": "مدة الفيديو",
+    "title": "مدة الفيديو",
+    "subtitle": "تُطبق على الفيديوهات المسجلة لك.",
+    "credits": "{{count}} رصيد"
+  },
   "imageRequest": {
     "title": "طلب صورة",
     "credits": "{{count}} رصيد",
@@ -389,8 +395,10 @@
   },
   "premium": {
     "tapToSeePhoto": "انقر لرؤية الصورة",
+    "tapToSeeVideo": "انقر لمشاهدة الفيديو",
     "getCloser": "اقترب أكثر من {{name}}",
     "unlockDescription": "أرسل لك {{name}} صورة. احصل على بريميوم واكتشف ما وراء الضبابية.",
+    "unlockVideoDescription": "أرسل لك {{name}} فيديو. احصل على بريميوم واكتشف ما وراء الضبابية.",
     "unlockUnlimited": "فتح الوصول غير المحدود"
   },
   "buyCredits": {

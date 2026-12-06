@@ -12,8 +12,10 @@ import {
 import { useRequestChatMedia } from "./useImageRequest";
 import type { MediaRequestOptions } from "./useImageRequest";
 import { useChatScroll } from "./useChatScroll";
+import { useBubblePacing } from "./useBubblePacing";
 import { useChatKeyboardList } from "./useChatKeyboardList";
-import { useCredits } from "./useCredits";
+import { CREDIT_COSTS, useCredits } from "./useCredits";
+import { normalizeVideoDuration, videoCreditCost } from "@/lib/video-duration";
 import { useTranslation } from "@/hooks/use-translation";
 import { usePurchases } from "@/contexts/purchases-context";
 
@@ -102,13 +104,17 @@ export function useChatScreen() {
     useConversation(id);
   const threadId = conversation?.threadId;
   const {
-    messages,
+    messages: rawMessages,
     isLoading: isLoadingMessages,
     hasMore,
     loadMore,
     isAITyping,
     hasInvisibleStreamingMessage,
-  } = useMessages(threadId, id as Id<"aiConversations">);
+  } = useMessages(
+    threadId,
+    id as Id<"aiConversations">,
+    Boolean(conversation?.pendingPromptMessageId),
+  );
 
   const { sendMessage, sendMessageWithOptimistic, retryMessage, stopResponse } =
     useSendMessage();
@@ -141,6 +147,7 @@ export function useChatScreen() {
   const [isSuggestionsSheetOpen, setIsSuggestionsSheetOpen] = useState(false);
   const [isActionsSheetOpen, setIsActionsSheetOpen] = useState(false);
   const [isChatLanguageOpen, setIsChatLanguageOpen] = useState(false);
+  const [isVideoDurationOpen, setIsVideoDurationOpen] = useState(false);
 
   const [isSending, setIsSending] = useState(false);
   const [pendingAssistantState, setPendingAssistantState] = useState<{
@@ -152,6 +159,12 @@ export function useChatScreen() {
   > | null>(null);
 
   const conversationKey = threadId ?? id ?? null;
+  const { messages, isPacingPending, typingRenderKey } = useBubblePacing({
+    messages: rawMessages,
+    conversationKey,
+    isLoading: isLoadingMessages,
+    isStopRequested,
+  });
   const latestCreditsRequiredMessageId = useMemo(
     () => getLatestCreditsRequiredMessageId(messages),
     [messages],
@@ -214,7 +227,8 @@ export function useChatScreen() {
     !isStopRequested && (isAITyping || isWaitingForAI);
   const showTypingIndicator =
     isOpeningPending ||
-    (!isStopRequested && (hasInvisibleStreamingMessage || isWaitingForAI));
+    (!isStopRequested &&
+      (hasInvisibleStreamingMessage || isWaitingForAI || isPacingPending));
 
   const handleOpenCreditsModal = useCallback(() => {
     setIsImageSheetOpen(false);
@@ -423,10 +437,12 @@ export function useChatScreen() {
     async (options: MediaRequestOptions) => {
       if (!id) return;
 
-      const creditAction =
-        options.mediaType === "video" ? "VIDEO_REQUEST" : "IMAGE_REQUEST";
+      const requiredCredits =
+        options.mediaType === "video"
+          ? videoCreditCost(normalizeVideoDuration(options.duration))
+          : CREDIT_COSTS.IMAGE_REQUEST;
 
-      if (!hasEnoughCredits(creditAction)) {
+      if (credits < requiredCredits) {
         handleOpenBuyCredits();
         return;
       }
@@ -446,7 +462,7 @@ export function useChatScreen() {
         setIsRequestingImage(false);
       }
     },
-    [id, requestMedia, hasEnoughCredits, handleOpenBuyCredits, platform],
+    [id, requestMedia, credits, handleOpenBuyCredits, platform],
   );
 
   const handleOpenImageSheet = () => {
@@ -485,6 +501,12 @@ export function useChatScreen() {
 
   const handleDeleteMessage = useCallback(async () => {
     if (!selectedMessage) return;
+    if (
+      pendingAssistantState &&
+      selectedMessage.order > pendingAssistantState.baselineOrder
+    ) {
+      clearPendingAssistantState();
+    }
     try {
       await deleteMessage(
         id as string,
@@ -495,7 +517,13 @@ export function useChatScreen() {
       console.error("Failed to delete message:", error);
     }
     setSelectedMessage(null);
-  }, [deleteMessage, id, selectedMessage]);
+  }, [
+    clearPendingAssistantState,
+    deleteMessage,
+    id,
+    pendingAssistantState,
+    selectedMessage,
+  ]);
 
   const handleQuizAnswer = useCallback(
     async (answer: string) => {
@@ -573,6 +601,11 @@ export function useChatScreen() {
   const handleOpenChatLanguage = useCallback(() => {
     popoverRef.current?.close();
     setIsChatLanguageOpen(true);
+  }, []);
+
+  const handleOpenVideoDuration = useCallback(() => {
+    popoverRef.current?.close();
+    setIsVideoDurationOpen(true);
   }, []);
 
   const handleClearChat = useCallback(() => {
@@ -702,6 +735,7 @@ export function useChatScreen() {
 
     // Typing indicator
     showTypingIndicator,
+    typingRenderKey,
     isResponseStreaming,
     isAITyping,
     // Sheet states
@@ -717,6 +751,8 @@ export function useChatScreen() {
     setIsActionsSheetOpen,
     isChatLanguageOpen,
     setIsChatLanguageOpen,
+    isVideoDurationOpen,
+    setIsVideoDurationOpen,
 
     // Computed values
     interactiveQuizQuestionId,
@@ -738,6 +774,7 @@ export function useChatScreen() {
     handleRetryFailedResponse,
     handleClearChat,
     handleOpenChatLanguage,
+    handleOpenVideoDuration,
     handleOpenCreditsModal,
     handleOpenBuyCredits,
     handleGoBack,

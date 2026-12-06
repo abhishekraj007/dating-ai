@@ -21,8 +21,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
-
-type NsfwPlatform = "ios" | "android" | "web";
+import type { NsfwPlatform } from "@dating-ai/backend/convex/features/appConfig/shared";
+import { ContentModerationCards } from "./content-moderation-cards";
 
 type ConfigForm = {
   baseWebUrl: string;
@@ -36,6 +36,7 @@ type ConfigForm = {
   revenueCatCreditProductIds: string;
   showMyCreationTab: boolean;
   nsfwEnabledPlatforms: Array<NsfwPlatform>;
+  semiNsfwEnabledPlatforms: Array<NsfwPlatform>;
 };
 
 const emptyForm: ConfigForm = {
@@ -50,6 +51,7 @@ const emptyForm: ConfigForm = {
   revenueCatCreditProductIds: "[]",
   showMyCreationTab: false,
   nsfwEnabledPlatforms: [],
+  semiNsfwEnabledPlatforms: [],
 };
 
 const formatStringArrayValue = (value?: Array<string>) => {
@@ -123,6 +125,8 @@ export default function AppConfigPage() {
       showMyCreationTab: adminConfig.showMyCreationTab ?? false,
       nsfwEnabledPlatforms: (adminConfig.nsfwEnabledPlatforms ??
         []) as Array<NsfwPlatform>,
+      semiNsfwEnabledPlatforms: (adminConfig.semiNsfwEnabledPlatforms ??
+        []) as Array<NsfwPlatform>,
     });
     setHasLoadedInitial(true);
   }, [adminConfig, hasLoadedInitial]);
@@ -158,6 +162,7 @@ export default function AppConfigPage() {
     ),
     showMyCreationTab: nextForm.showMyCreationTab,
     nsfwEnabledPlatforms: nextForm.nsfwEnabledPlatforms,
+    semiNsfwEnabledPlatforms: nextForm.semiNsfwEnabledPlatforms,
   });
 
   const saveConfig = async (
@@ -196,17 +201,46 @@ export default function AppConfigPage() {
     void saveConfig(nextForm, "Feature flags updated", previousForm);
   };
 
+  const togglePlatformInList = (
+    list: Array<NsfwPlatform>,
+    platform: NsfwPlatform,
+    checked: boolean,
+  ) =>
+    checked
+      ? Array.from(new Set([...list, platform]))
+      : list.filter((item) => item !== platform);
+
   const onToggleNsfwPlatform = (platform: NsfwPlatform, checked: boolean) => {
     const previousForm = form;
     const nextForm = {
       ...form,
-      nsfwEnabledPlatforms: checked
-        ? Array.from(new Set([...form.nsfwEnabledPlatforms, platform]))
-        : form.nsfwEnabledPlatforms.filter((item) => item !== platform),
+      nsfwEnabledPlatforms: togglePlatformInList(
+        form.nsfwEnabledPlatforms,
+        platform,
+        checked,
+      ),
     };
 
     setForm(nextForm);
     void saveConfig(nextForm, "NSFW config updated", previousForm);
+  };
+
+  const onToggleSemiNsfwPlatform = (
+    platform: NsfwPlatform,
+    checked: boolean,
+  ) => {
+    const previousForm = form;
+    const nextForm = {
+      ...form,
+      semiNsfwEnabledPlatforms: togglePlatformInList(
+        form.semiNsfwEnabledPlatforms,
+        platform,
+        checked,
+      ),
+    };
+
+    setForm(nextForm);
+    void saveConfig(nextForm, "Semi-NSFW config updated", previousForm);
   };
 
   const onSave = async () => {
@@ -361,57 +395,13 @@ export default function AppConfigPage() {
                 </CardContent>
               </Card>
 
-              <Card>
-                <CardHeader>
-                  <CardTitle>NSFW Config</CardTitle>
-                  <CardDescription>
-                    Control which platforms are allowed to send and receive NSFW
-                    content. Disabled platforms receive SFW-only agent
-                    responses.
-                  </CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  {(
-                    [
-                      {
-                        id: "nsfw-ios",
-                        platform: "ios" as NsfwPlatform,
-                        label: "iOS",
-                        description: "Allow NSFW content on iOS devices.",
-                      },
-                      {
-                        id: "nsfw-android",
-                        platform: "android" as NsfwPlatform,
-                        label: "Android",
-                        description: "Allow NSFW content on Android devices.",
-                      },
-                      {
-                        id: "nsfw-web",
-                        platform: "web" as NsfwPlatform,
-                        label: "Web",
-                        description: "Allow NSFW content on web browsers.",
-                      },
-                    ] as const
-                  ).map(({ id, platform, label, description }) => (
-                    <div key={id} className="flex items-center justify-between">
-                      <div className="space-y-0.5">
-                        <Label htmlFor={id}>{label}</Label>
-                        <p className="text-xs text-muted-foreground">
-                          {description}
-                        </p>
-                      </div>
-                      <Switch
-                        id={id}
-                        checked={form.nsfwEnabledPlatforms.includes(platform)}
-                        disabled={isSaving}
-                        onCheckedChange={(checked) =>
-                          onToggleNsfwPlatform(platform, checked)
-                        }
-                      />
-                    </div>
-                  ))}
-                </CardContent>
-              </Card>
+              <ContentModerationCards
+                nsfwEnabledPlatforms={form.nsfwEnabledPlatforms}
+                semiNsfwEnabledPlatforms={form.semiNsfwEnabledPlatforms}
+                isSaving={isSaving}
+                onToggleNsfwPlatform={onToggleNsfwPlatform}
+                onToggleSemiNsfwPlatform={onToggleSemiNsfwPlatform}
+              />
 
               <Card>
                 <CardHeader>

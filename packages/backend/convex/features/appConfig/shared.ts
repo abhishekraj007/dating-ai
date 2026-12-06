@@ -2,6 +2,8 @@ export const APP_CONFIG_KEY = "global";
 
 export type NsfwPlatform = "ios" | "android" | "web";
 
+export type ContentMode = "sfw" | "semi_nsfw" | "nsfw";
+
 export const FALLBACK_ANDROID_APP_ID = "com.noosperai.feelchat";
 
 /** FeelChat on the App Store (bundle: com.noosperai.feelchat). */
@@ -29,6 +31,28 @@ export const normalizeNsfwEnabledPlatforms = (
   }
 
   return Array.from(new Set(value));
+};
+
+export const resolveContentModeForPlatform = (
+  platform: NsfwPlatform | undefined,
+  config?: {
+    nsfwEnabledPlatforms?: Array<NsfwPlatform> | null;
+    semiNsfwEnabledPlatforms?: Array<NsfwPlatform> | null;
+  } | null,
+): ContentMode => {
+  if (!platform) {
+    return "sfw";
+  }
+
+  if ((config?.semiNsfwEnabledPlatforms ?? []).includes(platform)) {
+    return "semi_nsfw";
+  }
+
+  if ((config?.nsfwEnabledPlatforms ?? []).includes(platform)) {
+    return "nsfw";
+  }
+
+  return "sfw";
 };
 
 export const normalizeRevenueCatCreditProductIds = (

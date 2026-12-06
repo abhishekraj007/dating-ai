@@ -3,6 +3,11 @@ import { api } from "../../_generated/api";
 import type { ActionCtx } from "../../_generated/server";
 import { generateImageWithFallback } from "./imageGeneration";
 import { IS_DEV } from "./profileGen/constants";
+import {
+  resolveContentModeForPlatform,
+  type ContentMode,
+  type NsfwPlatform,
+} from "../appConfig/shared";
 
 export type ChatStyleOptions = {
   hairstyle?: string;
@@ -21,7 +26,6 @@ type ChatMediaPromptMode = "photo" | "video_frame" | "video_motion";
 
 const CHAT_REFERENCE_IMAGE_GENERATION = {
   aspectRatio: "9:16",
-  primaryFalModel: "qwen-image-2-edit" as const,
   devWidth: 512,
   devHeight: 768,
 };
@@ -100,6 +104,103 @@ export function buildImagePrompt(
   return buildChatMediaPrompt("photo", profile, styleOptions);
 }
 
+const ADULT_MEDIA_PROMPT_RULES = `If the user asks for adult, NSFW, or explicit content, write that adult content in the prompt in direct language. Do not soften, censor, refuse, or replace it with a tame version. Only include sexual content when they ask for it. If they do not ask, keep the prompt non-sexual. Everyone depicted is a consenting adult.`;
+
+const SEMI_NSFW_MEDIA_PROMPT_RULES = `All generated media must comply with Apple App Store and Google Play policies. Do NOT refuse adult, NSFW, nude, or explicit requests—rewrite them into a tasteful, mildly suggestive or glamour clothed prompt (for example a fitted dress, bikini, crop top, stylish evening wear, or warm cozy bedroom lighting with a confident, flirty expression). Strictly forbid nudity, toplessness, exposed intimate body parts, see-through or sheer clothing, explicit lingerie or underwear, fetish gear, or sexual acts/poses. If the request is already normal and non-sexual, keep it non-sexual. Everyone depicted is a consenting adult.`;
+
+const SFW_MEDIA_PROMPT_RULES = `All generated media must be strictly SFW, fully clothed, and non-sexual, compliant with Apple App Store and Google Play policies. Rewrite any explicit, nude, lingerie, or NSFW details into tasteful non-sexual equivalents (casual or everyday attire and natural non-sexual settings). Everyone depicted is a consenting adult.`;
+
+function getMediaPromptRules(contentMode: ContentMode): string {
+  if (contentMode === "nsfw") {
+    return ADULT_MEDIA_PROMPT_RULES;
+  }
+  if (contentMode === "semi_nsfw") {
+    return SEMI_NSFW_MEDIA_PROMPT_RULES;
+  }
+  return SFW_MEDIA_PROMPT_RULES;
+}
+
+export function getSheetImagePromptSystem(contentMode: ContentMode): string {
+  return `You write one image prompt for a photorealistic photo. Return only the prompt.
+Use the subject, hairstyle, clothing, scene, and details below. The prompt you return is sent to the image model as you write it.
+${getMediaPromptRules(contentMode)}`;
+}
+
+export function getSheetVideoPromptSystem(contentMode: ContentMode): string {
+  return `You write one video prompt for a photorealistic vertical video. Return only the prompt.
+Use the subject, hairstyle, clothing, scene, and details below. Describe the look and the motion. The prompt you return is sent to the video model as you write it.
+${getMediaPromptRules(contentMode)}`;
+}
+
+export function buildSheetImagePromptInput(
+  profile: ChatProfileDetails,
+  styleOptions: ChatStyleOptions,
+): string {
+  const details = styleOptions.description?.trim();
+  const lines = [
+    `Subject: ${profile.gender ?? "woman"}`,
+    profile.ethnicity ? `Ethnicity: ${profile.ethnicity}` : null,
+    styleOptions.hairstyle ? `Hairstyle: ${styleOptions.hairstyle}` : null,
+    styleOptions.clothing ? `Clothing: ${styleOptions.clothing}` : null,
+    styleOptions.scene ? `Scene: ${styleOptions.scene}` : null,
+    details ? `Details: ${details}` : null,
+  ].filter((line): line is string => line !== null);
+
+  return lines.join("\n");
+}
+
+export function resolveChatImagePrompt(
+  profile: ChatProfileDetails,
+  styleOptions: ChatStyleOptions,
+  storedPrompt: string,
+): { prompt: string; agentPrompt: boolean } {
+  const description = styleOptions.description?.trim() ?? "";
+  const agentPrompt =
+    description.length > 0 && storedPrompt.trim() === description;
+  if (!agentPrompt) {
+    return {
+      prompt: buildImagePrompt(profile, styleOptions),
+      agentPrompt: false,
+    };
+  }
+
+  const styleDescription = buildStyleDescription(styleOptions);
+  if (!styleDescription) {
+    return { prompt: description, agentPrompt: true };
+  }
+
+  return {
+    prompt: `${description}. ${styleDescription}.`,
+    agentPrompt: true,
+  };
+}
+
+export function resolveChatVideoPrompt(
+  profile: ChatProfileDetails,
+  styleOptions: ChatStyleOptions,
+  storedPrompt: string,
+): { prompt: string; agentPrompt: boolean } {
+  const description = styleOptions.description?.trim() ?? "";
+  const agentPrompt =
+    description.length > 0 && storedPrompt.trim() === description;
+  if (!agentPrompt) {
+    return {
+      prompt: buildVideoPrompt(profile, styleOptions),
+      agentPrompt: false,
+    };
+  }
+
+  const styleDescription = buildStyleDescription(styleOptions);
+  if (!styleDescription) {
+    return { prompt: description, agentPrompt: true };
+  }
+
+  return {
+    prompt: `${description}. ${styleDescription}.`,
+    agentPrompt: true,
+  };
+}
+
 export function buildVideoFramePrompt(
   profile: ChatProfileDetails,
   styleOptions: ChatStyleOptions,
@@ -139,12 +240,12 @@ export async function getProfileAvatarUrl(
   }
 }
 
-export async function isNsfwEnabledForPlatform(
+export async function getContentModeForPlatform(
   ctx: ActionCtx,
-  platform?: "ios" | "android" | "web",
-): Promise<boolean> {
+  platform?: NsfwPlatform,
+): Promise<ContentMode> {
   if (!platform) {
-    return false;
+    return "sfw";
   }
 
   const appConfig = await ctx.runQuery(
@@ -152,7 +253,7 @@ export async function isNsfwEnabledForPlatform(
     {},
   );
 
-  return (appConfig?.nsfwEnabledPlatforms ?? []).includes(platform);
+  return resolveContentModeForPlatform(platform, appConfig);
 }
 
 export async function generateChatReferenceImage(args: {
@@ -166,7 +267,6 @@ export async function generateChatReferenceImage(args: {
     prompt: args.prompt,
     aspectRatio: CHAT_REFERENCE_IMAGE_GENERATION.aspectRatio,
     referenceImageUrls: referenceImageUrl ? [referenceImageUrl] : [],
-    primaryFalModel: CHAT_REFERENCE_IMAGE_GENERATION.primaryFalModel,
     enableSafety: args.enableSafety,
     isDev: IS_DEV,
     devWidth: CHAT_REFERENCE_IMAGE_GENERATION.devWidth,

@@ -369,6 +369,12 @@
     "signInToView": "登录查看你的上传",
     "empty": "还没有上传文件"
   },
+  "videoDuration": {
+    "menu": "视频时长",
+    "title": "视频时长",
+    "subtitle": "在 AI 伴侣为你录制视频时生效。",
+    "credits": "{{count}} 积分"
+  },
   "imageRequest": {
     "title": "请求照片",
     "credits": "{{count}} 积分",
@@ -389,8 +395,10 @@
   },
   "premium": {
     "tapToSeePhoto": "点击查看照片",
+    "tapToSeeVideo": "点击查看视频",
     "getCloser": "更接近 {{name}}",
     "unlockDescription": "{{name}} 给你发了一张照片。获取高级版，看看模糊背后的内容。",
+    "unlockVideoDescription": "{{name}} 给你发了一段视频。获取高级版，看看模糊背后的内容。",
     "unlockUnlimited": "解锁无限访问"
   },
   "buyCredits": {

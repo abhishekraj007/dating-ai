@@ -27,6 +27,11 @@ export const upsertAppConfig = mutation({
         v.union(v.literal("ios"), v.literal("android"), v.literal("web")),
       ),
     ),
+    semiNsfwEnabledPlatforms: v.optional(
+      v.array(
+        v.union(v.literal("ios"), v.literal("android"), v.literal("web")),
+      ),
+    ),
   },
   returns: v.object({
     success: v.boolean(),
@@ -51,6 +56,9 @@ export const upsertAppConfig = mutation({
       ),
       nsfwEnabledPlatforms: normalizeNsfwEnabledPlatforms(
         args.nsfwEnabledPlatforms,
+      ),
+      semiNsfwEnabledPlatforms: normalizeNsfwEnabledPlatforms(
+        args.semiNsfwEnabledPlatforms,
       ),
       updatedAt: Date.now(),
       updatedBy: userData.userMetadata._id,

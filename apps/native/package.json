@@ -18,9 +18,10 @@
     "build:android:apk": "eas build --platform android --profile production-apk --local",
     "build:android:remote": "eas build --platform android --profile production",
     "build:android:dev": "eas build --platform android --profile development --local",
-    "update:production": "eas update --channel production",
+    "update:production": "eas update --channel production --environment production",
+    "update:production:old": "OTA_RUNTIME_VERSION=1.0.2 eas update --channel production --environment production",
     "update:preview": "eas update --channel preview",
-    "update:development": "eas update --channel development"
+    "update:development": "eas update --channel development --environment development"
   },
   "dependencies": {
     "@babel/highlight": "^7.25.9",

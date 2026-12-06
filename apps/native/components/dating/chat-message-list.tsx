@@ -14,8 +14,11 @@ import type { SharedValue } from "react-native-reanimated";
 import { Button, Skeleton } from "heroui-native";
 import { Hand } from "lucide-react-native";
 import { MessageBubble } from "./message-bubble";
-import { TypingIndicator } from "./bubbles/TypingIndicator";
-import type { ProcessedMessage } from "@/hooks/dating/useMessages";
+import { MEDIA_ROW_HEIGHT } from "./bubbles/MediaPlaceholder";
+import {
+  getReplyRenderKey,
+  type ProcessedMessage,
+} from "@/hooks/dating/useMessages";
 import { useTranslation } from "@/hooks/use-translation";
 
 const ESTIMATED_MESSAGE_HEIGHT = 60;
@@ -26,23 +29,25 @@ const MAINTAIN_SCROLL_AT_END = {
   animated: false,
   on: { dataChange: true },
 } as const;
-const ACTIVE_ASSISTANT_KEY = "active-assistant-response";
 
-interface TypingIndicatorMessage extends ProcessedMessage {
-  isTypingIndicator: true;
+const FIXED_HEIGHT_MEDIA_TYPES = new Set([
+  "image_processing",
+  "image_response",
+  "video_processing",
+  "video_response",
+]);
+
+function createTypingMessage(renderKey: string): ProcessedMessage {
+  return {
+    _id: "typing-indicator",
+    renderKey,
+    _creationTime: 0,
+    role: "assistant",
+    content: "",
+    order: Number.MAX_SAFE_INTEGER,
+    isStreaming: true,
+  };
 }
-
-type ChatListMessage = ProcessedMessage | TypingIndicatorMessage;
-
-const TYPING_INDICATOR_MESSAGE: TypingIndicatorMessage = {
-  _id: ACTIVE_ASSISTANT_KEY,
-  _creationTime: 0,
-  role: "assistant",
-  content: "",
-  order: Number.MAX_SAFE_INTEGER,
-  isStreaming: true,
-  isTypingIndicator: true,
-};
 
 interface ChatMessageListProps {
   listRef: RefObject<LegendListRef | null>;
@@ -63,6 +68,7 @@ interface ChatMessageListProps {
   isFollowingLatest: boolean;
   isResponseStreaming: boolean;
   showTypingIndicator: boolean;
+  typingRenderKey?: string;
   emptyHeight: number;
   keyboardOffset: number;
   foregroundColorMuted: string;
@@ -80,32 +86,30 @@ interface ChatMessageListProps {
   onOpenMessageActions: (messageId: string, messageOrder: number) => void;
 }
 
-function isTypingIndicatorMessage(
-  item: ChatListMessage,
-): item is TypingIndicatorMessage {
-  return "isTypingIndicator" in item;
+function getMessageRenderKey(item: ProcessedMessage) {
+  return item.renderKey;
 }
 
-function getMessageRenderKey(item: ChatListMessage) {
-  if (
-    isTypingIndicatorMessage(item) ||
-    (item.role === "assistant" && item.isStreaming)
-  ) {
-    return ACTIVE_ASSISTANT_KEY;
-  }
-
-  return item._id;
-}
-
-function getMessageContentType(item: ChatListMessage) {
-  if (isTypingIndicatorMessage(item)) {
-    return "typing";
-  }
-
+function getMessageContentType(item: ProcessedMessage) {
   return item.content.match(/"type":"([^"]+)"/)?.[1] ?? "text";
 }
 
-function messagesAreEqual(previous: ChatListMessage, current: ChatListMessage) {
+function getFixedMediaItemSize(
+  item: ProcessedMessage,
+  _index: number,
+  type: string | undefined,
+) {
+  return item.role === "assistant" &&
+    type !== undefined &&
+    FIXED_HEIGHT_MEDIA_TYPES.has(type)
+    ? MEDIA_ROW_HEIGHT
+    : undefined;
+}
+
+function messagesAreEqual(
+  previous: ProcessedMessage,
+  current: ProcessedMessage,
+) {
   return (
     previous._id === current._id &&
     previous._creationTime === current._creationTime &&
@@ -159,6 +163,7 @@ export function ChatMessageList({
   isFollowingLatest,
   isResponseStreaming,
   showTypingIndicator,
+  typingRenderKey,
   emptyHeight,
   keyboardOffset,
   foregroundColorMuted,
@@ -178,8 +183,13 @@ export function ChatMessageList({
   const { t } = useTranslation();
   const displayMessages = useMemo(
     () =>
-      showTypingIndicator ? [...messages, TYPING_INDICATOR_MESSAGE] : messages,
-    [messages, showTypingIndicator],
+      showTypingIndicator
+        ? [
+            ...messages,
+            createTypingMessage(typingRenderKey ?? getReplyRenderKey(messages)),
+          ]
+        : messages,
+    [messages, showTypingIndicator, typingRenderKey],
   );
   const latestUserMessageIndex = displayMessages.findLastIndex(
     (message) => message.role === "user",
@@ -236,18 +246,7 @@ export function ChatMessageList({
       anchorSpaceStatus.hasSpace);
 
   const renderMessage = useCallback(
-    ({ item }: LegendListRenderItemProps<ChatListMessage>) => {
-      if (isTypingIndicatorMessage(item)) {
-        return (
-          <View className="pt-2">
-            <TypingIndicator
-              avatarUrl={profile?.avatarUrl}
-              profileName={profile?.name}
-            />
-          </View>
-        );
-      }
-
+    ({ item }: LegendListRenderItemProps<ProcessedMessage>) => {
       const isUser = item.role === "user";
 
       return (
@@ -305,6 +304,7 @@ export function ChatMessageList({
       renderItem={renderMessage}
       keyExtractor={getMessageRenderKey}
       getItemType={getMessageContentType}
+      getFixedItemSize={getFixedMediaItemSize}
       itemsAreEqual={messagesAreEqual}
       estimatedItemSize={ESTIMATED_MESSAGE_HEIGHT}
       recycleItems={false}
