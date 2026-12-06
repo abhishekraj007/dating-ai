@@ -534,6 +534,13 @@ export default defineSchema({
         v.union(v.literal("ios"), v.literal("android"), v.literal("web")),
       ),
     ),
+    // Platforms where Semi-NSFW content is enabled (NSFW text, App Store-safe media).
+    // Takes precedence over nsfwEnabledPlatforms for the same platform.
+    semiNsfwEnabledPlatforms: v.optional(
+      v.array(
+        v.union(v.literal("ios"), v.literal("android"), v.literal("web")),
+      ),
+    ),
     updatedAt: v.number(),
     updatedBy: v.string(),
   }).index("by_key", ["key"]),

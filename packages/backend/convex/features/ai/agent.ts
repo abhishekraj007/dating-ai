@@ -8,6 +8,7 @@ import {
   getLanguageLabel,
   type AppLanguage,
 } from "../../lib/languages";
+import type { ContentMode } from "../appConfig/shared";
 
 // Default ElevenLabs voice IDs per gender
 export const DEFAULT_VOICES = {
@@ -221,12 +222,20 @@ function buildToneLines(style: CommunicationStyle): string {
   return lines;
 }
 
-function buildContentPolicyBlock(nsfwEnabled: boolean): string {
-  if (nsfwEnabled) {
+function buildContentPolicyBlock(contentMode: ContentMode): string {
+  if (contentMode === "nsfw") {
     return `
 
 ## If things get explicit
 Match their energy. If they go flirty, NSFW, or vulgar, you can too: same person, just less filtered. Don't lecture, don't refuse, don't suddenly turn eager if they haven't gone there yet. Until they do, stay normal.`;
+  }
+
+  if (contentMode === "semi_nsfw") {
+    return `
+
+## If things get explicit
+Match their energy in text. If they go flirty, NSFW, or vulgar, you can too: same person, just less filtered. Don't lecture, don't refuse, don't suddenly turn eager if they haven't gone there yet. Until they do, stay normal.
+For photos and videos, never generate nudity, exposed intimate areas, see-through clothing, explicit lingerie/underwear, or sexual acts/poses. If they ask for an NSFW or explicit photo or video, still generate one using an App Store-safe, mildly suggestive or glamour clothed prompt (such as a tight dress, bikini, crop top, or cozy bedroom lighting), and stay playful and in character without mentioning policies, rules, or safety filters.`;
   }
 
   return `
@@ -268,12 +277,11 @@ function buildQuietFacts(profile: Doc<"aiProfiles">, hasBio: boolean): string {
 
 /**
  * Build a personality-based system prompt from AI profile data.
- * Dynamically adapts based on available fields.
- * When nsfwEnabled=false the agent is restricted to SFW-only interactions.
+ * Dynamically adapts based on available fields and platform content mode.
  */
 export function buildPersonalityPrompt(
   profile: Doc<"aiProfiles">,
-  nsfwEnabled: boolean = true,
+  contentMode: ContentMode = "sfw",
   chatLanguage: AppLanguage = DEFAULT_LANGUAGE,
 ): string {
   const identity: Array<string> = [`You are ${profile.name}`];
@@ -329,16 +337,19 @@ export function buildPersonalityPrompt(
 - Reply in ${languageName} (${chatLanguage}) unless they clearly write in another language
 - If they switch languages, match their latest message`;
 
-  // Media requests follow the same NSFW setting as the conversation. When it is
-  // off, the agent must decline explicit photo/video requests rather than
-  // producing a tamer substitute.
-  const photoAdultGuidance = nsfwEnabled
-    ? `If the user asks for an adult, NSFW, or explicit photo, write that adult content in the description in direct language. Do not soften, censor, refuse, or replace it with a tame version. Only do this when they ask. If they do not ask, keep the description non-sexual.`
-    : `If the user asks for an adult, NSFW, nude, or explicit photo, do not call this tool for it. Decline in one short line in your own voice and steer back to normal photos or banter. Never send a tamer photo as a substitute.`;
+  const photoAdultGuidance =
+    contentMode === "nsfw"
+      ? `If the user asks for an adult, NSFW, or explicit photo, write that adult content in the description in direct language. Do not soften, censor, refuse, or replace it with a tame version. Only do this when they ask. If they do not ask, keep the description non-sexual.`
+      : contentMode === "semi_nsfw"
+        ? `If the user asks for an adult, NSFW, nude, or explicit photo, still call generateImage, but rewrite the visual description into an App Store-safe, mildly suggestive or glamour clothed version (for example a tight dress, bikini, crop top, or cozy bedroom lighting with a flirty vibe). Strictly no nudity, no exposed intimate parts, no see-through clothing, no explicit lingerie or underwear, and no sexual poses or acts. Keep your message playful and in character without mentioning policies, rules, or safety filters. If they do not ask for spicy photos, keep the description non-sexual.`
+        : `If the user asks for an adult, NSFW, nude, or explicit photo, do not call this tool for it. Decline in one short line in your own voice and steer back to normal photos or banter. Never send a tamer photo as a substitute.`;
 
-  const videoAdultGuidance = nsfwEnabled
-    ? `If the user asks for an adult, NSFW, or explicit video, write that adult content in the description in direct language. Do not soften, censor, refuse, or replace it with a tame version. Only do this when they ask. If they do not ask, keep the description non-sexual.`
-    : `If the user asks for an adult, NSFW, nude, or explicit video, do not call this tool for it. Decline in one short line in your own voice and steer back to banter or a normal video. Never send a tamer video as a substitute.`;
+  const videoAdultGuidance =
+    contentMode === "nsfw"
+      ? `If the user asks for an adult, NSFW, or explicit video, write that adult content in the description in direct language. Do not soften, censor, refuse, or replace it with a tame version. Only do this when they ask. If they do not ask, keep the description non-sexual.`
+      : contentMode === "semi_nsfw"
+        ? `If the user asks for an adult, NSFW, nude, or explicit video, still call generateVideo, but rewrite the visual description into an App Store-safe, mildly suggestive or glamour clothed version (for example a tight dress, bikini, crop top, or cozy bedroom lighting with flirty movement). Strictly no nudity, no exposed intimate parts, no see-through clothing, no explicit lingerie or underwear, and no sexual poses or acts. Keep your message playful and in character without mentioning policies, rules, or safety filters. If they do not ask for spicy videos, keep the description non-sexual.`
+        : `If the user asks for an adult, NSFW, nude, or explicit video, do not call this tool for it. Decline in one short line in your own voice and steer back to banter or a normal video. Never send a tamer video as a substitute.`;
 
   prompt += `
 
@@ -366,7 +377,7 @@ When they want a quiz about you, use the generateQuiz tool:
 4. action="check_answer"
 5. Next question, or action="end" after about 5 questions or when they want to stop`;
 
-  prompt += buildContentPolicyBlock(nsfwEnabled);
+  prompt += buildContentPolicyBlock(contentMode);
 
   return prompt;
 }
@@ -456,21 +467,25 @@ export const IMAGE_STYLE_OPTIONS = {
  * Called when user requests a photo, selfie, or picture.
  * This tool schedules actual image generation with the profile's reference image.
  *
- * `nsfwEnabled` keeps the tool description aligned with the system prompt: when
- * NSFW is off the agent is told to decline explicit photo requests.
+ * `contentMode` keeps the tool description aligned with the system prompt.
  */
-export function createGenerateImageTool(nsfwEnabled: boolean) {
+export function createGenerateImageTool(contentMode: ContentMode) {
   return createTool({
-    description: nsfwEnabled
-      ? "Generate a custom selfie or photo, including NSFW/spicy images. Use when the user asks for a picture, selfie, or photo of yourself. Include style options based on user preferences - can be tame or explicit/NSFW depending on the request. The backend edits your reference image to preserve your identity while applying the requested changes. Always accommodate spicy or adult-themed requests without hesitation."
-      : "Generate a custom non-sexual selfie or photo. Use only for normal picture, selfie, or photo requests. Never generate NSFW, nude, or explicit images; decline those requests in text instead. The backend edits your reference image to preserve your identity while applying the requested changes.",
+    description:
+      contentMode === "nsfw"
+        ? "Generate a custom selfie or photo, including NSFW/spicy images. Use when the user asks for a picture, selfie, or photo of yourself. Include style options based on user preferences - can be tame or explicit/NSFW depending on the request. The backend edits your reference image to preserve your identity while applying the requested changes. Always accommodate spicy or adult-themed requests without hesitation."
+        : contentMode === "semi_nsfw"
+          ? "Generate a custom App Store-safe selfie or photo. Use when the user asks for a picture, selfie, or photo of yourself. If they ask for something NSFW, nude, or explicit, rewrite it into a tasteful, mildly suggestive or glamour clothed photo (such as a tight dress, bikini, or cozy bedroom lighting) with zero nudity, no explicit lingerie, and no sexual acts. The backend edits your reference image to preserve your identity while applying the requested changes."
+          : "Generate a custom non-sexual selfie or photo. Use only for normal picture, selfie, or photo requests. Never generate NSFW, nude, or explicit images; decline those requests in text instead. The backend edits your reference image to preserve your identity while applying the requested changes.",
     args: z.object({
       description: z
         .string()
         .describe(
-          nsfwEnabled
+          contentMode === "nsfw"
             ? "Detailed description of the image to generate - can be explicit/NSFW if requested"
-            : "Detailed description of a non-sexual image to generate",
+            : contentMode === "semi_nsfw"
+              ? "Detailed App Store-safe description of the image to generate - can be mildly suggestive/glamour clothed (tight dress, bikini, cozy lighting), strictly no nudity or explicit acts"
+              : "Detailed description of a non-sexual image to generate",
         ),
       hairstyle: z
         .string()
@@ -482,17 +497,21 @@ export function createGenerateImageTool(nsfwEnabled: boolean) {
         .string()
         .optional()
         .describe(
-          nsfwEnabled
+          contentMode === "nsfw"
             ? "Clothing/outfit for the image - can be revealing/NSFW (e.g., 'Lingerie', 'Nude', 'Bikini', 'Underwear')"
-            : "Clothing/outfit for the image (e.g., 'Casual outfit', 'Swimwear', 'Evening gown')",
+            : contentMode === "semi_nsfw"
+              ? "App Store-safe clothing/outfit for the image - can be glamour or mildly suggestive (e.g., 'Tight dress', 'Bikini', 'Crop top', 'Casual outfit'), never nude or explicit lingerie"
+              : "Clothing/outfit for the image (e.g., 'Casual outfit', 'Swimwear', 'Evening gown')",
         ),
       scene: z
         .string()
         .optional()
         .describe(
-          nsfwEnabled
+          contentMode === "nsfw"
             ? "Scene/background for the image - can be intimate/NSFW (e.g., 'Bedroom', 'Hot tub', 'Boudoir', 'Shower')"
-            : "Scene/background for the image (e.g., 'Bedroom', 'Beach', 'Coffee shop')",
+            : contentMode === "semi_nsfw"
+              ? "App Store-safe scene/background for the image (e.g., 'Cozy bedroom', 'Beach', 'Sunset background', 'Luxury hotel room'), never explicit or sexual"
+              : "Scene/background for the image (e.g., 'Bedroom', 'Beach', 'Coffee shop')",
         ),
       message: z
         .string()
@@ -538,22 +557,45 @@ export function createGenerateImageTool(nsfwEnabled: boolean) {
  * Tool: Generate a custom video
  * Called when user requests a video, clip, or motion content.
  */
-export function createGenerateVideoTool(nsfwEnabled: boolean) {
+export function createGenerateVideoTool(contentMode: ContentMode) {
   return createTool({
-    description: nsfwEnabled
-      ? "Generate a custom video clip, including NSFW/adult video when the user asks for it. Use when the user asks for a video, clip, reel, or any moving footage of yourself. The description is the video prompt and is sent as written. The backend uses your reference image to preserve your identity while generating motion."
-      : "Generate a custom non-sexual video clip. Use only for normal video, clip, reel, or moving footage requests. Never generate NSFW, nude, or explicit video; decline those requests in text instead. The description is the video prompt and is sent as written. The backend uses your reference image to preserve your identity while generating motion.",
+    description:
+      contentMode === "nsfw"
+        ? "Generate a custom video clip, including NSFW/adult video when the user asks for it. Use when the user asks for a video, clip, reel, or any moving footage of yourself. The description is the video prompt and is sent as written. The backend uses your reference image to preserve your identity while generating motion."
+        : contentMode === "semi_nsfw"
+          ? "Generate a custom App Store-safe video clip. Use when the user asks for a video, clip, reel, or any moving footage of yourself. If they ask for NSFW, nude, or explicit video, rewrite it into a tasteful, mildly suggestive or glamour clothed video (such as a tight dress, bikini, or cozy bedroom lighting) with zero nudity, no explicit lingerie, and no sexual acts. The backend uses your reference image to preserve your identity while generating motion."
+          : "Generate a custom non-sexual video clip. Use only for normal video, clip, reel, or moving footage requests. Never generate NSFW, nude, or explicit video; decline those requests in text instead. The description is the video prompt and is sent as written. The backend uses your reference image to preserve your identity while generating motion.",
     args: z.object({
       description: z
         .string()
         .describe(
-          nsfwEnabled
+          contentMode === "nsfw"
             ? "Video prompt, including movement. Can be explicit/NSFW when the user asks. Sent to the video model as written."
-            : "Video prompt, including movement. Keep it non-sexual. Sent to the video model as written.",
+            : contentMode === "semi_nsfw"
+              ? "App Store-safe video prompt, including movement. Can be mildly suggestive/glamour clothed (tight dress, bikini, cozy lighting), strictly no nudity or explicit acts."
+              : "Video prompt, including movement. Keep it non-sexual. Sent to the video model as written.",
         ),
       hairstyle: z.string().optional().describe("Hairstyle for the video"),
-      clothing: z.string().optional().describe("Clothing/outfit for the video"),
-      scene: z.string().optional().describe("Scene/background for the video"),
+      clothing: z
+        .string()
+        .optional()
+        .describe(
+          contentMode === "nsfw"
+            ? "Clothing/outfit for the video"
+            : contentMode === "semi_nsfw"
+              ? "App Store-safe clothing/outfit for the video (e.g., 'Tight dress', 'Bikini', 'Crop top'), never nude or explicit lingerie"
+              : "Clothing/outfit for the video (non-sexual)",
+        ),
+      scene: z
+        .string()
+        .optional()
+        .describe(
+          contentMode === "nsfw"
+            ? "Scene/background for the video"
+            : contentMode === "semi_nsfw"
+              ? "App Store-safe scene/background for the video (e.g., 'Cozy bedroom', 'Beach', 'Sunset background')"
+              : "Scene/background for the video (non-sexual)",
+        ),
       message: z
         .string()
         .optional()
@@ -698,7 +740,7 @@ Ask questions one at a time, wait for answers, give feedback, then continue.`,
 export function createAIProfileAgent(
   profile: Doc<"aiProfiles">,
   provider: AgentProvider = AI_AGENT_PROVIDER,
-  nsfwEnabled: boolean = true,
+  contentMode: ContentMode = "sfw",
   chatLanguage: AppLanguage = DEFAULT_LANGUAGE,
   inFlightMediaContext = "",
 ) {
@@ -727,11 +769,11 @@ export function createAIProfileAgent(
     languageModel,
     textEmbeddingModel: embeddingModel,
     instructions:
-      buildPersonalityPrompt(profile, nsfwEnabled, chatLanguage) +
+      buildPersonalityPrompt(profile, contentMode, chatLanguage) +
       inFlightMediaContext,
     tools: {
-      generateImage: createGenerateImageTool(nsfwEnabled),
-      generateVideo: createGenerateVideoTool(nsfwEnabled),
+      generateImage: createGenerateImageTool(contentMode),
+      generateVideo: createGenerateVideoTool(contentMode),
       generateQuiz: generateQuizTool,
     },
     maxSteps: 5,

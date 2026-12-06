@@ -16,21 +16,24 @@ import {
   buildChatImageKey,
   buildChatVideoKey,
   buildChatVideoPosterKey,
+  buildImagePrompt,
+  buildVideoPrompt,
   fetchRemoteImageAsset,
   buildSheetImagePromptInput,
   buildVideoFramePrompt,
   generateChatReferenceImage,
+  getContentModeForPlatform,
   getProfileAvatarUrl,
-  isNsfwEnabledForPlatform,
+  getSheetImagePromptSystem,
+  getSheetVideoPromptSystem,
   resolveChatImagePrompt,
   resolveChatVideoPrompt,
-  SHEET_IMAGE_PROMPT_SYSTEM,
-  SHEET_VIDEO_PROMPT_SYSTEM,
   type ChatProfileDetails,
   type ChatStyleOptions,
   storeRemoteVideoAsset,
   toChatProfileDetails,
 } from "./chatMediaGeneration";
+import { resolveContentModeForPlatform } from "../appConfig/shared";
 import { buildInFlightMediaContext } from "./chatMediaPlaceholders";
 import { IS_DEV } from "./profileGen/constants";
 
@@ -260,15 +263,13 @@ export const generateResponse = internalAction({
       inFlightMedia.videos,
     );
 
-    // Determine NSFW eligibility based on app config and request platform.
-    // Missing config is treated as disabled until an allowed platform is set.
+    // Determine content mode based on app config and request platform.
+    // Missing config or unknown platform defaults to "sfw"; semi_nsfw takes precedence over nsfw.
     const appConfig = await ctx.runQuery(
       api.features.appConfig.queries.getPublicAppConfig,
       {},
     );
-    const nsfwEnabledPlatforms = appConfig?.nsfwEnabledPlatforms ?? [];
-    const nsfwEnabled =
-      platform !== undefined && nsfwEnabledPlatforms.includes(platform);
+    const contentMode = resolveContentModeForPlatform(platform, appConfig);
 
     // Try each configured provider in preferred order (primary first, then
     // the fallback). This lets us degrade gracefully when the primary
@@ -298,7 +299,7 @@ export const generateResponse = internalAction({
         const agent = createAIProfileAgent(
           profile,
           provider,
-          nsfwEnabled,
+          contentMode,
           chatLanguage,
           inFlightMediaContext,
         );
@@ -624,6 +625,7 @@ export const generateChatImage = internalAction({
     try {
       console.log("Generating image, isDev:", IS_DEV);
 
+      const contentMode = await getContentModeForPlatform(ctx, request.platform);
       const styleOptions = request.styleOptions ?? {};
       const profileDetails = toChatProfileDetails(profile);
       const resolvedPrompt = resolveChatImagePrompt(
@@ -631,14 +633,27 @@ export const generateChatImage = internalAction({
         styleOptions,
         request.prompt,
       );
-      const sheetPrompt = resolvedPrompt.agentPrompt
-        ? null
-        : await writeMediaPrompt(
+      const shouldWritePrompt =
+        !resolvedPrompt.agentPrompt || contentMode !== "nsfw";
+      const promptInputStyleOptions =
+        resolvedPrompt.agentPrompt && !styleOptions.description?.trim()
+          ? { ...styleOptions, description: request.prompt }
+          : styleOptions;
+      const rewrittenPrompt = shouldWritePrompt
+        ? await writeMediaPrompt(
             profileDetails,
-            styleOptions,
-            SHEET_IMAGE_PROMPT_SYSTEM,
-          );
-      const prompt = sheetPrompt ?? resolvedPrompt.prompt;
+            promptInputStyleOptions,
+            getSheetImagePromptSystem(contentMode),
+          )
+        : null;
+      const prompt =
+        rewrittenPrompt ??
+        (!resolvedPrompt.agentPrompt && contentMode !== "nsfw"
+          ? buildImagePrompt(profileDetails, {
+              ...styleOptions,
+              description: undefined,
+            })
+          : resolvedPrompt.prompt);
 
       console.log("Generating image with prompt:", prompt);
       console.log(
@@ -646,15 +661,10 @@ export const generateChatImage = internalAction({
         profile.avatarImageKey ? "yes" : "no",
       );
 
-      const nsfwEnabled = await isNsfwEnabledForPlatform(ctx, request.platform);
-
       const imageResult = await generateChatReferenceImage({
         prompt,
         avatarImageKey: profile.avatarImageKey,
-        enableSafety:
-          nsfwEnabled || resolvedPrompt.agentPrompt || sheetPrompt !== null
-            ? false
-            : true,
+        enableSafety: contentMode !== "nsfw",
       });
 
       if (!imageResult.success) {
@@ -759,6 +769,7 @@ export const generateChatVideo = internalAction({
     try {
       console.log("Generating video, isDev:", IS_DEV);
 
+      const contentMode = await getContentModeForPlatform(ctx, request.platform);
       const styleOptions = request.styleOptions ?? {};
       const profileDetails = toChatProfileDetails(profile);
       const resolvedPrompt = resolveChatVideoPrompt(
@@ -766,18 +777,41 @@ export const generateChatVideo = internalAction({
         styleOptions,
         request.prompt,
       );
-      const sheetPrompt = resolvedPrompt.agentPrompt
-        ? null
-        : await writeMediaPrompt(
+      const shouldWritePrompt =
+        !resolvedPrompt.agentPrompt || contentMode !== "nsfw";
+      const promptInputStyleOptions =
+        resolvedPrompt.agentPrompt && !styleOptions.description?.trim()
+          ? { ...styleOptions, description: request.prompt }
+          : styleOptions;
+      const rewrittenPrompt = shouldWritePrompt
+        ? await writeMediaPrompt(
             profileDetails,
-            styleOptions,
-            SHEET_VIDEO_PROMPT_SYSTEM,
-          );
-      const videoPrompt = sheetPrompt ?? resolvedPrompt.prompt;
-      const framePrompt =
-        sheetPrompt || resolvedPrompt.agentPrompt
+            promptInputStyleOptions,
+            getSheetVideoPromptSystem(contentMode),
+          )
+        : null;
+
+      let videoPrompt: string;
+      let framePrompt: string;
+      if (rewrittenPrompt !== null) {
+        videoPrompt = rewrittenPrompt;
+        framePrompt = rewrittenPrompt;
+      } else if (!resolvedPrompt.agentPrompt && contentMode !== "nsfw") {
+        const sanitizedFallbackOptions = {
+          ...styleOptions,
+          description: undefined,
+        };
+        videoPrompt = buildVideoPrompt(profileDetails, sanitizedFallbackOptions);
+        framePrompt = buildVideoFramePrompt(
+          profileDetails,
+          sanitizedFallbackOptions,
+        );
+      } else {
+        videoPrompt = resolvedPrompt.prompt;
+        framePrompt = resolvedPrompt.agentPrompt
           ? videoPrompt
           : buildVideoFramePrompt(profileDetails, styleOptions);
+      }
 
       console.log("Generating video frame with prompt:", framePrompt);
       console.log(
@@ -785,14 +819,12 @@ export const generateChatVideo = internalAction({
         profile.avatarImageKey ? "yes" : "no",
       );
 
-      const nsfwEnabled = await isNsfwEnabledForPlatform(ctx, request.platform);
-      const allowAdultPrompt =
-        nsfwEnabled || resolvedPrompt.agentPrompt || sheetPrompt !== null;
+      const enableSafety = contentMode !== "nsfw";
 
       const frameResult = await generateChatReferenceImage({
         prompt: framePrompt,
         avatarImageKey: profile.avatarImageKey,
-        enableSafety: !allowAdultPrompt,
+        enableSafety,
       });
 
       if (!frameResult.success) {
@@ -824,7 +856,7 @@ export const generateChatVideo = internalAction({
         prompt: videoPrompt,
         referenceImageUrls,
         duration: styleOptions.duration,
-        enableSafety: !allowAdultPrompt,
+        enableSafety,
         isDev: IS_DEV,
       });
 
@@ -964,7 +996,7 @@ export const generateOpeningMessage = internalAction({
       try {
         const result = await generateText({
           model,
-          system: buildPersonalityPrompt(profile, false, chatLanguage),
+          system: buildPersonalityPrompt(profile, "sfw", chatLanguage),
           prompt: buildOpeningMessagePrompt(profile, chatLanguage),
         });
         const text = result.text.trim();

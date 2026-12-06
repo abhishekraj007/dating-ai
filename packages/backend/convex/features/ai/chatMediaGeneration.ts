@@ -3,6 +3,11 @@ import { api } from "../../_generated/api";
 import type { ActionCtx } from "../../_generated/server";
 import { generateImageWithFallback } from "./imageGeneration";
 import { IS_DEV } from "./profileGen/constants";
+import {
+  resolveContentModeForPlatform,
+  type ContentMode,
+  type NsfwPlatform,
+} from "../appConfig/shared";
 
 export type ChatStyleOptions = {
   hairstyle?: string;
@@ -101,13 +106,31 @@ export function buildImagePrompt(
 
 const ADULT_MEDIA_PROMPT_RULES = `If the user asks for adult, NSFW, or explicit content, write that adult content in the prompt in direct language. Do not soften, censor, refuse, or replace it with a tame version. Only include sexual content when they ask for it. If they do not ask, keep the prompt non-sexual. Everyone depicted is a consenting adult.`;
 
-export const SHEET_IMAGE_PROMPT_SYSTEM = `You write one image prompt for a photorealistic photo. Return only the prompt.
-Use the subject, hairstyle, clothing, scene, and details below. The prompt you return is sent to the image model as you write it.
-${ADULT_MEDIA_PROMPT_RULES}`;
+const SEMI_NSFW_MEDIA_PROMPT_RULES = `All generated media must comply with Apple App Store and Google Play policies. Do NOT refuse adult, NSFW, nude, or explicit requests—rewrite them into a tasteful, mildly suggestive or glamour clothed prompt (for example a fitted dress, bikini, crop top, stylish evening wear, or warm cozy bedroom lighting with a confident, flirty expression). Strictly forbid nudity, toplessness, exposed intimate body parts, see-through or sheer clothing, explicit lingerie or underwear, fetish gear, or sexual acts/poses. If the request is already normal and non-sexual, keep it non-sexual. Everyone depicted is a consenting adult.`;
 
-export const SHEET_VIDEO_PROMPT_SYSTEM = `You write one video prompt for a photorealistic vertical video. Return only the prompt.
+const SFW_MEDIA_PROMPT_RULES = `All generated media must be strictly SFW, fully clothed, and non-sexual, compliant with Apple App Store and Google Play policies. Rewrite any explicit, nude, lingerie, or NSFW details into tasteful non-sexual equivalents (casual or everyday attire and natural non-sexual settings). Everyone depicted is a consenting adult.`;
+
+function getMediaPromptRules(contentMode: ContentMode): string {
+  if (contentMode === "nsfw") {
+    return ADULT_MEDIA_PROMPT_RULES;
+  }
+  if (contentMode === "semi_nsfw") {
+    return SEMI_NSFW_MEDIA_PROMPT_RULES;
+  }
+  return SFW_MEDIA_PROMPT_RULES;
+}
+
+export function getSheetImagePromptSystem(contentMode: ContentMode): string {
+  return `You write one image prompt for a photorealistic photo. Return only the prompt.
+Use the subject, hairstyle, clothing, scene, and details below. The prompt you return is sent to the image model as you write it.
+${getMediaPromptRules(contentMode)}`;
+}
+
+export function getSheetVideoPromptSystem(contentMode: ContentMode): string {
+  return `You write one video prompt for a photorealistic vertical video. Return only the prompt.
 Use the subject, hairstyle, clothing, scene, and details below. Describe the look and the motion. The prompt you return is sent to the video model as you write it.
-${ADULT_MEDIA_PROMPT_RULES}`;
+${getMediaPromptRules(contentMode)}`;
+}
 
 export function buildSheetImagePromptInput(
   profile: ChatProfileDetails,
@@ -217,12 +240,12 @@ export async function getProfileAvatarUrl(
   }
 }
 
-export async function isNsfwEnabledForPlatform(
+export async function getContentModeForPlatform(
   ctx: ActionCtx,
-  platform?: "ios" | "android" | "web",
-): Promise<boolean> {
+  platform?: NsfwPlatform,
+): Promise<ContentMode> {
   if (!platform) {
-    return false;
+    return "sfw";
   }
 
   const appConfig = await ctx.runQuery(
@@ -230,7 +253,7 @@ export async function isNsfwEnabledForPlatform(
     {},
   );
 
-  return (appConfig?.nsfwEnabledPlatforms ?? []).includes(platform);
+  return resolveContentModeForPlatform(platform, appConfig);
 }
 
 export async function generateChatReferenceImage(args: {
