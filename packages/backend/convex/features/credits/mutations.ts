@@ -1,5 +1,7 @@
 import { v } from "convex/values";
-import { internalMutation } from "../../_generated/server";
+import { internalMutation, mutation } from "../../_generated/server";
+import { authComponent } from "../../lib/betterAuth";
+import { getCheckInRewardForStreak, getUtcDateKey } from "./queries";
 
 /**
  * Internal mutation to add bonus credits to user
@@ -132,5 +134,75 @@ export const refundCredits = internalMutation({
     });
 
     return { success: true, newCredits, refunded: args.amount };
+  },
+});
+
+/**
+ * Claim daily streak check-in bonus credits (idempotent per UTC day).
+ */
+export const claimDailyCheckIn = mutation({
+  args: {},
+  returns: v.object({
+    claimed: v.boolean(),
+    alreadyClaimed: v.boolean(),
+    streak: v.number(),
+    longestStreak: v.number(),
+    rewardCredits: v.number(),
+    newCredits: v.number(),
+  }),
+  handler: async (ctx) => {
+    const user = await authComponent.safeGetAuthUser(ctx);
+    if (!user) {
+      throw new Error("Not authenticated");
+    }
+
+    const profile = await ctx.db
+      .query("profile")
+      .withIndex("by_auth_user_id", (q) => q.eq("authUserId", user._id))
+      .unique();
+
+    if (!profile) {
+      throw new Error("User profile not found");
+    }
+
+    const today = getUtcDateKey(0);
+    const yesterday = getUtcDateKey(-1);
+    const currentCredits = profile.credits ?? 0;
+
+    if (profile.lastCheckInDate === today) {
+      const currentStreak = profile.currentStreak ?? 1;
+      return {
+        claimed: false,
+        alreadyClaimed: true,
+        streak: currentStreak,
+        longestStreak: profile.longestStreak ?? currentStreak,
+        rewardCredits: 0,
+        newCredits: currentCredits,
+      };
+    }
+
+    const nextStreak =
+      profile.lastCheckInDate === yesterday
+        ? (profile.currentStreak ?? 0) + 1
+        : 1;
+    const longestStreak = Math.max(profile.longestStreak ?? 0, nextStreak);
+    const rewardCredits = getCheckInRewardForStreak(nextStreak);
+    const newCredits = currentCredits + rewardCredits;
+
+    await ctx.db.patch(profile._id, {
+      credits: newCredits,
+      currentStreak: nextStreak,
+      longestStreak,
+      lastCheckInDate: today,
+    });
+
+    return {
+      claimed: true,
+      alreadyClaimed: false,
+      streak: nextStreak,
+      longestStreak,
+      rewardCredits,
+      newCredits,
+    };
   },
 });

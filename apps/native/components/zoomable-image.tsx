@@ -1,22 +1,26 @@
 import { useState, useCallback, useRef } from "react";
 import {
-  Pressable,
-  StyleProp,
-  ImageStyle,
-  ViewStyle,
-  Modal,
-  View,
-  StatusBar,
+  Alert,
   Dimensions,
+  Modal,
+  Platform,
+  Pressable,
+  Share,
+  StatusBar,
+  View,
+  type ImageStyle,
+  type StyleProp,
+  type ViewStyle,
 } from "react-native";
 import { Image, ImageSource, ImageContentPosition } from "expo-image";
+import { File, Paths } from "expo-file-system";
 import {
   Zoomable,
   type ZoomableRef,
 } from "@likashefqet/react-native-image-zoom";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { X } from "lucide-react-native";
-import { Button } from "heroui-native";
+import { Download, X } from "lucide-react-native";
+import { Button, Spinner } from "heroui-native";
 import Animated, {
   useSharedValue,
   useAnimatedStyle,
@@ -39,6 +43,7 @@ interface ZoomableImageProps {
   onLoad?: () => void;
   onError?: () => void;
   disabled?: boolean;
+  allowDownload?: boolean;
 }
 
 /**
@@ -57,8 +62,10 @@ export function ZoomableImage({
   onLoad,
   onError,
   disabled = false,
+  allowDownload = true,
 }: ZoomableImageProps) {
   const [isViewerVisible, setIsViewerVisible] = useState(false);
+  const [isDownloading, setIsDownloading] = useState(false);
   const insets = useSafeAreaInsets();
   const zoomableRef = useRef<ZoomableRef>(null);
   const isZoomed = useSharedValue(false);
@@ -115,6 +122,30 @@ export function ZoomableImage({
   };
 
   const imageUri = getImageUri();
+
+  const handleDownload = async () => {
+    if (!imageUri || isDownloading) return;
+    setIsDownloading(true);
+    try {
+      let localUri = imageUri;
+      if (!imageUri.startsWith("file://")) {
+        const targetFile = new File(Paths.cache, `feelchat-${Date.now()}.jpg`);
+        const downloaded = await File.downloadFileAsync(imageUri, targetFile, {
+          idempotent: true,
+        });
+        localUri = downloaded.uri;
+      }
+      await Share.share(
+        Platform.OS === "ios"
+          ? { url: localUri }
+          : { message: imageUri, url: localUri },
+      );
+    } catch {
+      Alert.alert("Download failed", "Could not save this image right now.");
+    } finally {
+      setIsDownloading(false);
+    }
+  };
 
   // Swipe-to-close gesture (only when not zoomed)
   const panGesture = Gesture.Pan()
@@ -218,13 +249,13 @@ export function ZoomableImage({
                 </Zoomable>
               </Animated.View>
 
-              {/* Close button - wrapped in animated view to fade with content */}
+              {/* Close button (top-left) */}
               <Animated.View
                 style={[
                   {
                     position: "absolute",
                     top: insets.top + 8,
-                    right: 16,
+                    left: 16,
                     zIndex: 100,
                   },
                   animatedBackgroundStyle,
@@ -240,6 +271,37 @@ export function ZoomableImage({
                   <X size={24} color="#fff" />
                 </Button>
               </Animated.View>
+
+              {/* Download button (top-right) */}
+              {allowDownload && imageUri ? (
+                <Animated.View
+                  style={[
+                    {
+                      position: "absolute",
+                      top: insets.top + 8,
+                      right: 16,
+                      zIndex: 100,
+                    },
+                    animatedBackgroundStyle,
+                  ]}
+                >
+                  <Button
+                    variant="tertiary"
+                    size="sm"
+                    isIconOnly
+                    style={{ backgroundColor: "rgba(0,0,0,0.5)" }}
+                    isDisabled={isDownloading}
+                    onPress={() => void handleDownload()}
+                    accessibilityLabel="Download image"
+                  >
+                    {isDownloading ? (
+                      <Spinner size="sm" color="#fff" />
+                    ) : (
+                      <Download size={20} color="#fff" />
+                    )}
+                  </Button>
+                </Animated.View>
+              ) : null}
             </Animated.View>
           </GestureDetector>
         </Modal>

@@ -19,4 +19,12 @@ crons.interval(
   {},
 );
 
+// Send contextual proactive check-ins to quiet conversations.
+crons.interval(
+  "proactive character check-ins",
+  { hours: 6 },
+  "features/ai/engagementActions:runProactiveCheckIns" as any,
+  {},
+);
+
 export default crons;

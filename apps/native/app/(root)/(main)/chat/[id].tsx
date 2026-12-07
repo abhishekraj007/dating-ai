@@ -11,18 +11,28 @@ import {
 import { Button, Avatar, Skeleton, Spinner, Popover } from "heroui-native";
 import { CachedAvatarImage } from "@/components/cached-avatar-image";
 import {
+  BookHeart,
+  Brain,
+  Camera,
   ChevronLeft,
   MessageCircle,
   MoreVertical,
   Trash2,
   Video,
+  X,
 } from "lucide-react-native";
 import { LanguageSheet } from "@/components/language/language-sheet";
 import {
   ChatForm,
   ChatMessageList,
+  CouplePhotoSheet,
+  GiftStoreSheet,
   ImageRequestSheet,
+  LevelBadge,
+  MemoriesSheet,
   MessageActionsSheet,
+  MiniGamesSheet,
+  StoryScenariosSheet,
   TopicsSheet,
   SuggestionsSheet,
   VideoDurationSheet,
@@ -34,6 +44,7 @@ import { useTranslation } from "@/hooks/use-translation";
 export default function ChatScreen() {
   const { t } = useTranslation();
   const { bottom: safeAreaBottom } = useSafeAreaInsets();
+  const accentColor = useThemeColor("accent");
   const foregroundColor = useThemeColor("foreground");
   const foregroundColorMuted = useThemeColor("muted");
   const { height } = useWindowDimensions();
@@ -104,10 +115,44 @@ export default function ChatScreen() {
     setIsTopicsSheetOpen,
     isSuggestionsSheetOpen,
     setIsSuggestionsSheetOpen,
+    isMemoriesSheetOpen,
+    setIsMemoriesSheetOpen,
+    isStorySheetOpen,
+    setIsStorySheetOpen,
+    isMiniGamesSheetOpen,
+    setIsMiniGamesSheetOpen,
+    isGiftStoreSheetOpen,
+    setIsGiftStoreSheetOpen,
+    isCouplePhotoSheetOpen,
+    setIsCouplePhotoSheetOpen,
+    couplePhotoInitialSceneId,
     isChatLanguageOpen,
     setIsChatLanguageOpen,
     isVideoDurationOpen,
     setIsVideoDurationOpen,
+    isRevealingThought,
+    isRequestingVoiceNote,
+    isSendingGift,
+    isStartingGame,
+    isLoadingSuggestions,
+    replySuggestions,
+    engagement,
+    giftCatalog,
+    storyScenarios,
+    miniGames,
+    freeGamesRemainingToday,
+    hasSelfie,
+    selfieUrl,
+    hasFreeFirstPhoto,
+    hasFreeWeeklyProPhoto,
+    couplePhotoCost,
+    coupleScenes,
+    couplePhotos,
+    unlockedCouplePhotoIds,
+    isUploadingSelfie,
+    isGeneratingPhoto,
+    unlockingCouplePhotoId,
+    isPremium,
 
     // Computed values
     interactiveQuizQuestionId,
@@ -120,6 +165,28 @@ export default function ChatScreen() {
     handleStartQuiz,
     handleOpenTopicsSheet,
     handleOpenSuggestionsSheet,
+    handleRefreshSuggestions,
+    handleOpenMemoriesSheet,
+    handleOpenStorySheet,
+    handleRevealInnerThought,
+    handleStartScenario,
+    handleEndScenario,
+    handleOpenGamesSheet,
+    handleOpenGiftsSheet,
+    handleOpenCouplePhotoSheet,
+    handleGenerateCouplePhoto,
+    handleAcceptCoupleInvite,
+    handleUnlockCouplePhoto,
+    pickAndUploadSelfie,
+    deleteUserSelfie,
+    handleRequestVoiceNote,
+    handleSendGift,
+    handleStartMiniGame,
+    handleCompleteMiniGame,
+    handleSendTruthOrDareToChat,
+    addMemory,
+    deleteMemory,
+    generateDiaryEntry,
     handleOpenMessageActions,
     handleDeleteMessage,
     handleQuizAnswer,
@@ -178,21 +245,35 @@ export default function ChatScreen() {
                     </Avatar.Fallback>
                   )}
                 </Avatar>
-                <View style={{ flexDirection: "column" }}>
+                <View style={{ flexDirection: "column" }} className="gap-0.5">
                   <Text className="text-foreground font-semibold text-base">
                     {profile?.name ?? "AI"}
                   </Text>
-                  <View className="flex-row items-center gap-1">
-                    <View className="w-2 h-2 bg-green-500 rounded-full" />
-                    <Text className="text-foreground/60 text-[10px]">
-                      {t("chat.aiCharacter")}
-                    </Text>
-                  </View>
+                  <Pressable
+                    onPress={handleOpenMemoriesSheet}
+                    className="flex-row items-center gap-1.5 active:opacity-70"
+                  >
+                    <LevelBadge
+                      level={conversation?.relationshipLevel ?? 1}
+                      size="sm"
+                      showStageName
+                    />
+                  </Pressable>
                 </View>
               </Pressable>
             )}
           </View>
-          <View className="flex-row gap-1">
+          <View className="flex-row items-center gap-1">
+            <Button
+              variant="tertiary"
+              size="sm"
+              isIconOnly
+              onPress={handleOpenMemoriesSheet}
+              className="rounded-full"
+              accessibilityLabel="Bond and memories"
+            >
+              <Brain size={19} color={foregroundColor} />
+            </Button>
             <Popover>
               <Popover.Trigger ref={popoverRef} asChild>
                 <Button
@@ -250,6 +331,43 @@ export default function ChatScreen() {
           </View>
         </View>
 
+        {engagement?.activeScenario ? (
+          <View className="flex-row items-center justify-between px-4 py-2 bg-surface/90 border-b border-border gap-2">
+            <Pressable
+              onPress={handleOpenStorySheet}
+              className="flex-row items-center gap-2 flex-1 active:opacity-70"
+            >
+              <BookHeart size={15} color={foregroundColorMuted} />
+              <Text
+                className="text-foreground text-xs font-medium flex-1"
+                numberOfLines={1}
+              >
+                {t("story.activeBanner", {
+                  title: engagement.activeScenario.title,
+                })}
+              </Text>
+            </Pressable>
+            <Button
+              size="sm"
+              variant="secondary"
+              onPress={() =>
+                handleOpenCouplePhotoSheet(engagement.activeScenario!.id)
+              }
+            >
+              <Camera size={12} color={foregroundColor} />
+              <Button.Label className="text-foreground text-xs">
+                {t("couplePhoto.snapBanner")}
+              </Button.Label>
+            </Button>
+            <Button size="sm" variant="ghost" onPress={handleEndScenario}>
+              <X size={14} color={foregroundColorMuted} />
+              <Button.Label className="text-muted">
+                {t("story.endScene")}
+              </Button.Label>
+            </Button>
+          </View>
+        ) : null}
+
         <View style={{ flex: 1 }}>
           <KeyboardGestureArea interpolator="ios" style={{ flex: 1 }}>
             <ChatMessageList
@@ -284,6 +402,10 @@ export default function ChatScreen() {
               onBuyCredits={handleOpenBuyCredits}
               onSubscribe={handleOpenCreditsModal}
               onOpenMessageActions={handleOpenMessageActions}
+              onAcceptCoupleInvite={handleAcceptCoupleInvite}
+              onUnlockCouplePhoto={handleUnlockCouplePhoto}
+              unlockedCouplePhotoIds={unlockedCouplePhotoIds}
+              unlockingCouplePhotoId={unlockingCouplePhotoId}
             />
           </KeyboardGestureArea>
 
@@ -316,7 +438,15 @@ export default function ChatScreen() {
               isResponseStreaming={isResponseStreaming}
               isSending={isSending}
               isRequestingImage={isRequestingImage}
+              isRevealingThought={isRevealingThought}
+              isRequestingVoiceNote={isRequestingVoiceNote}
               onOpenImageSheet={handleOpenImageSheet}
+              onOpenCouplePhotoSheet={() => handleOpenCouplePhotoSheet()}
+              onOpenStorySheet={handleOpenStorySheet}
+              onRevealInnerThought={handleRevealInnerThought}
+              onOpenGamesSheet={handleOpenGamesSheet}
+              onOpenGiftsSheet={handleOpenGiftsSheet}
+              onRequestVoiceNote={handleRequestVoiceNote}
               onStartQuiz={handleStartQuiz}
               onOpenTopicsSheet={handleOpenTopicsSheet}
               onOpenSuggestionsSheet={handleOpenSuggestionsSheet}
@@ -354,6 +484,112 @@ export default function ChatScreen() {
         isOpen={isSuggestionsSheetOpen}
         onClose={() => setIsSuggestionsSheetOpen(false)}
         onSelectSuggestion={handleSuggestionSelect}
+        liveSuggestions={replySuggestions}
+        isLoading={isLoadingSuggestions}
+        onRefresh={handleRefreshSuggestions}
+      />
+
+      {/* Memories, Bond, Album & Diary Sheet */}
+      <MemoriesSheet
+        isOpen={isMemoriesSheetOpen}
+        onClose={() => setIsMemoriesSheetOpen(false)}
+        companionName={profile?.name ?? t("chat.thisAi")}
+        engagement={engagement}
+        couplePhotos={couplePhotos}
+        onOpenCouplePhotoSheet={() => {
+          setIsMemoriesSheetOpen(false);
+          handleOpenCouplePhotoSheet();
+        }}
+        onAddMemory={addMemory}
+        onDeleteMemory={deleteMemory}
+        onGenerateDiary={generateDiaryEntry}
+        onSubscribe={() => {
+          setIsMemoriesSheetOpen(false);
+          handleOpenCreditsModal();
+        }}
+      />
+
+      {/* Interactive Story Dates Sheet */}
+      <StoryScenariosSheet
+        isOpen={isStorySheetOpen}
+        onClose={() => setIsStorySheetOpen(false)}
+        scenarios={storyScenarios}
+        activeScenarioId={engagement?.activeScenario?.id}
+        isPremium={isPremium}
+        onSelectScenario={handleStartScenario}
+        onEndScenario={handleEndScenario}
+      />
+
+      {/* Interactive Mini-Games Sheet */}
+      <MiniGamesSheet
+        isOpen={isMiniGamesSheetOpen}
+        onClose={() => setIsMiniGamesSheetOpen(false)}
+        companionName={profile?.name ?? t("chat.thisAi")}
+        isPremium={isPremium}
+        credits={credits}
+        freeGamesRemainingToday={freeGamesRemainingToday}
+        games={miniGames}
+        isStartingGame={isStartingGame}
+        onStartGame={handleStartMiniGame}
+        onCompleteGame={handleCompleteMiniGame}
+        onSendTruthOrDareToChat={handleSendTruthOrDareToChat}
+        onBuyCredits={() => {
+          setIsMiniGamesSheetOpen(false);
+          handleOpenBuyCredits();
+        }}
+        onSubscribe={() => {
+          setIsMiniGamesSheetOpen(false);
+          handleOpenCreditsModal();
+        }}
+      />
+
+      {/* Virtual Gift Store Sheet */}
+      <GiftStoreSheet
+        isOpen={isGiftStoreSheetOpen}
+        onClose={() => setIsGiftStoreSheetOpen(false)}
+        companionName={profile?.name ?? t("chat.thisAi")}
+        isPremium={isPremium}
+        credits={credits}
+        gifts={giftCatalog}
+        isSendingGift={isSendingGift}
+        onSendGift={handleSendGift}
+        onBuyCredits={() => {
+          setIsGiftStoreSheetOpen(false);
+          handleOpenBuyCredits();
+        }}
+        onSubscribe={() => {
+          setIsGiftStoreSheetOpen(false);
+          handleOpenCreditsModal();
+        }}
+      />
+
+      {/* Couple Photo Sheet */}
+      <CouplePhotoSheet
+        isOpen={isCouplePhotoSheetOpen}
+        onClose={() => setIsCouplePhotoSheetOpen(false)}
+        companionName={profile?.name ?? t("chat.thisAi")}
+        hasSelfie={hasSelfie}
+        selfieUrl={selfieUrl}
+        isPremium={isPremium}
+        credits={credits}
+        hasFreeFirstPhoto={hasFreeFirstPhoto}
+        hasFreeWeeklyProPhoto={hasFreeWeeklyProPhoto}
+        effectiveCost={couplePhotoCost}
+        scenes={coupleScenes}
+        initialSceneId={couplePhotoInitialSceneId}
+        isUploadingSelfie={isUploadingSelfie}
+        isGeneratingPhoto={isGeneratingPhoto}
+        onPickSelfie={pickAndUploadSelfie}
+        onDeleteSelfie={deleteUserSelfie}
+        onGeneratePhoto={handleGenerateCouplePhoto}
+        onBuyCredits={() => {
+          setIsCouplePhotoSheetOpen(false);
+          handleOpenBuyCredits();
+        }}
+        onSubscribe={() => {
+          setIsCouplePhotoSheetOpen(false);
+          handleOpenCreditsModal();
+        }}
       />
 
       <LanguageSheet

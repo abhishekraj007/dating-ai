@@ -13,12 +13,29 @@ import {
   type VideoFailedData,
   type ChatErrorData,
   type CreditsRequiredData,
+  type InnerThoughtData,
+  type LevelUpData,
+  type StoryStartData,
+  type VoiceNoteData,
+  type GiftSentData,
+  type GameResultData,
+  type CouplePhotoData,
+  type CouplePhotoInviteData,
 } from "./bubbles";
+import type { Id } from "@dating-ai/backend/convex/_generated/dataModel";
 import { QuizQuestionBubble } from "./bubbles/QuizQuestionBubble";
 import { QuizResultBubble } from "./bubbles/QuizResultBubble";
 import { QuizStartBubble } from "./bubbles/QuizStartBubble";
 import { ChatErrorBubble } from "./bubbles/ChatErrorBubble";
 import { CreditsRequiredBubble } from "./bubbles/CreditsRequiredBubble";
+import { InnerThoughtBubble } from "./bubbles/InnerThoughtBubble";
+import { LevelUpBubble } from "./bubbles/LevelUpBubble";
+import { StoryStartBubble } from "./bubbles/StoryStartBubble";
+import { VoiceNoteBubble } from "./bubbles/VoiceNoteBubble";
+import { GiftBubble } from "./bubbles/GiftBubble";
+import { GameResultBubble } from "./bubbles/GameResultBubble";
+import { CouplePhotoBubble } from "./bubbles/CouplePhotoBubble";
+import { CouplePhotoInviteBubble } from "./bubbles/CouplePhotoInviteBubble";
 import {
   ImageResponseBubble,
   ImageProcessingBubble,
@@ -51,6 +68,10 @@ interface MessageBubbleProps {
   onBuyCredits?: () => void;
   onSubscribe?: () => void;
   onLongPress?: () => void;
+  onAcceptCoupleInvite?: (sceneId: string) => void;
+  onUnlockCouplePhoto?: (photoId: Id<"couplePhotos">) => void;
+  unlockedCouplePhotoIds?: ReadonlySet<string>;
+  unlockingCouplePhotoId?: string | null;
 }
 
 /**
@@ -72,6 +93,10 @@ export const MessageBubble = ({
   onBuyCredits,
   onSubscribe,
   onLongPress,
+  onAcceptCoupleInvite,
+  onUnlockCouplePhoto,
+  unlockedCouplePhotoIds,
+  unlockingCouplePhotoId,
 }: MessageBubbleProps) => {
   const time = format(new Date(timestamp), "HH:mm");
   const bubbleProps = { avatarUrl, profileName, time };
@@ -229,6 +254,55 @@ export const MessageBubble = ({
             onBuyCredits={onBuyCredits}
             onSubscribe={onSubscribe}
             {...bubbleProps}
+          />
+        );
+
+      case "inner_thought":
+        return (
+          <InnerThoughtBubble
+            data={structuredContent as InnerThoughtData}
+            {...bubbleProps}
+          />
+        );
+
+      case "level_up":
+        return <LevelUpBubble data={structuredContent as LevelUpData} />;
+
+      case "story_start":
+        return <StoryStartBubble data={structuredContent as StoryStartData} />;
+
+      case "voice_note":
+        return (
+          <VoiceNoteBubble
+            data={structuredContent as VoiceNoteData}
+            {...bubbleProps}
+          />
+        );
+
+      case "gift_sent":
+        return <GiftBubble data={structuredContent as GiftSentData} />;
+
+      case "game_result":
+        return <GameResultBubble data={structuredContent as GameResultData} />;
+
+      case "couple_photo": {
+        const photoData = structuredContent as CouplePhotoData;
+        return (
+          <CouplePhotoBubble
+            data={photoData}
+            companionName={profileName}
+            isUnlockedInAlbum={unlockedCouplePhotoIds?.has(photoData.photoId)}
+            isUnlocking={unlockingCouplePhotoId === photoData.photoId}
+            onUnlockPhoto={onUnlockCouplePhoto}
+          />
+        );
+      }
+
+      case "couple_photo_invite":
+        return (
+          <CouplePhotoInviteBubble
+            data={structuredContent as CouplePhotoInviteData}
+            onAcceptInvite={onAcceptCoupleInvite}
           />
         );
     }

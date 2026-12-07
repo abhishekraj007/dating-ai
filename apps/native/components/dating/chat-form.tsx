@@ -10,11 +10,17 @@ import { Button, Spinner, useThemeColor } from "heroui-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
+  BookHeart,
   Camera,
   ChevronDown,
+  Gamepad2,
+  Gift,
   HelpCircle,
   Lightbulb,
   MessageSquare,
+  Mic,
+  Sparkles,
+  Users,
 } from "lucide-react-native";
 import { useTranslation } from "@/hooks/use-translation";
 import { useColorScheme } from "@/lib/use-color-scheme";
@@ -60,7 +66,15 @@ interface ChatFormProps {
   isResponseStreaming: boolean;
   isSending: boolean;
   isRequestingImage: boolean;
+  isRevealingThought?: boolean;
+  isRequestingVoiceNote?: boolean;
   onOpenImageSheet: () => void;
+  onOpenCouplePhotoSheet: () => void;
+  onOpenStorySheet: () => void;
+  onRevealInnerThought: () => void;
+  onOpenGamesSheet: () => void;
+  onOpenGiftsSheet: () => void;
+  onRequestVoiceNote: () => void;
   onStartQuiz: () => void;
   onOpenTopicsSheet: () => void;
   onOpenSuggestionsSheet: () => void;
@@ -84,7 +98,15 @@ export function ChatForm({
   isResponseStreaming,
   isSending,
   isRequestingImage,
+  isRevealingThought = false,
+  isRequestingVoiceNote = false,
   onOpenImageSheet,
+  onOpenCouplePhotoSheet,
+  onOpenStorySheet,
+  onRevealInnerThought,
+  onOpenGamesSheet,
+  onOpenGiftsSheet,
+  onRequestVoiceNote,
   onStartQuiz,
   onOpenTopicsSheet,
   onOpenSuggestionsSheet,
@@ -95,7 +117,7 @@ export function ChatForm({
   const foregroundColorMuted = useThemeColor("muted");
   const backgroundColor = useThemeColor("background");
   const composerGradientColors = useComposerGradientColors(backgroundColor);
-  const actionButtonColor = "";
+  const actionButtonColor = "text-foreground font-medium";
   const bottomOverlayInset = isKeyboardOpen
     ? 0
     : Math.max(safeAreaBottom, MIN_BOTTOM_PADDING);
@@ -162,10 +184,84 @@ export function ChatForm({
             <Button
               variant="secondary"
               size="sm"
+              onPress={onOpenCouplePhotoSheet}
+              isDisabled={isSending}
+            >
+              <Users size={15} color={foregroundColorMuted} />
+              <Button.Label className={actionButtonColor}>
+                {t("chat.together")}
+              </Button.Label>
+            </Button>
+            <Button
+              variant="secondary"
+              size="sm"
+              onPress={onOpenStorySheet}
+              isDisabled={isSending}
+            >
+              <BookHeart size={15} color={foregroundColorMuted} />
+              <Button.Label className={actionButtonColor}>
+                {t("chat.dates")}
+              </Button.Label>
+            </Button>
+            <Button
+              variant="secondary"
+              size="sm"
+              onPress={onRevealInnerThought}
+              isDisabled={isRevealingThought || isSending}
+            >
+              {isRevealingThought ? (
+                <Spinner size="sm" color={foregroundColor} />
+              ) : (
+                <Sparkles size={15} color={foregroundColorMuted} />
+              )}
+              <Button.Label className={actionButtonColor}>
+                {t("chat.thoughts")}
+              </Button.Label>
+            </Button>
+            <Button
+              variant="secondary"
+              size="sm"
+              onPress={onOpenGamesSheet}
+              isDisabled={isSending}
+            >
+              <Gamepad2 size={15} color={foregroundColorMuted} />
+              <Button.Label className={actionButtonColor}>
+                {t("chat.games")}
+              </Button.Label>
+            </Button>
+            <Button
+              variant="secondary"
+              size="sm"
+              onPress={onOpenGiftsSheet}
+              isDisabled={isSending}
+            >
+              <Gift size={15} color={foregroundColorMuted} />
+              <Button.Label className={actionButtonColor}>
+                {t("chat.gifts")}
+              </Button.Label>
+            </Button>
+            <Button
+              variant="secondary"
+              size="sm"
+              onPress={onRequestVoiceNote}
+              isDisabled={isRequestingVoiceNote || isSending}
+            >
+              {isRequestingVoiceNote ? (
+                <Spinner size="sm" color={foregroundColor} />
+              ) : (
+                <Mic size={15} color={foregroundColorMuted} />
+              )}
+              <Button.Label className={actionButtonColor}>
+                {t("chat.voice")}
+              </Button.Label>
+            </Button>
+            <Button
+              variant="secondary"
+              size="sm"
               onPress={onStartQuiz}
               isDisabled={isSending}
             >
-              <HelpCircle size={16} color={foregroundColorMuted} />
+              <HelpCircle size={15} color={foregroundColorMuted} />
               <Button.Label className={actionButtonColor}>
                 {t("chat.quiz")}
               </Button.Label>
@@ -176,7 +272,7 @@ export function ChatForm({
               onPress={onOpenTopicsSheet}
               isDisabled={isSending}
             >
-              <MessageSquare size={16} color={foregroundColorMuted} />
+              <MessageSquare size={15} color={foregroundColorMuted} />
               <Button.Label className={actionButtonColor}>
                 {t("chat.topic")}
               </Button.Label>
@@ -187,7 +283,7 @@ export function ChatForm({
               onPress={onOpenSuggestionsSheet}
               isDisabled={isSending}
             >
-              <Lightbulb size={16} color={foregroundColorMuted} />
+              <Lightbulb size={15} color={foregroundColorMuted} />
               <Button.Label className={actionButtonColor}>
                 {t("chat.suggestion")}
               </Button.Label>

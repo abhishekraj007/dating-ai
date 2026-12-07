@@ -161,6 +161,16 @@ export const { generateUploadUrl, syncMetadata, onSyncMetadata } = r2.clientApi(
         return;
       }
 
+      // --- Routing: chat voice note keys --------------------------------
+      if (args.key.startsWith("chatVoices/")) {
+        return;
+      }
+
+      // --- Routing: couple photo keys -----------------------------------
+      if (args.key.startsWith("couplePhotos/")) {
+        return;
+      }
+
       // --- Routing: user-owned uploads ----------------------------------
       // Format: {userId}/{uuid}
       const userId = args.key.split("/")[0];

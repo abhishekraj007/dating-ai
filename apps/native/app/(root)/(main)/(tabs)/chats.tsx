@@ -8,10 +8,16 @@ import { Image } from "lucide-react-native";
 import { Image as ExpoImage } from "expo-image";
 import { Header } from "@/components";
 import { CachedAvatarImage } from "@/components/cached-avatar-image";
-import { GenderTabs, LevelBadge } from "@/components/dating";
+import {
+  DailyMissionsSheet,
+  DailyStreakCard,
+  GenderTabs,
+  LevelBadge,
+} from "@/components/dating";
 import { parseStructuredContent } from "@/components/dating/bubbles/message-types";
-import { useConversations, useStartConversation } from "@/hooks/dating";
+import { useCatalogCache, useConversations, useStartConversation } from "@/hooks/dating";
 import { useLikedProfiles } from "@/hooks/dating/useForYou";
+import { usePurchases } from "@/contexts/purchases-context";
 import { formatDistanceToNow } from "date-fns";
 import { useThemeColor } from "heroui-native";
 import type { Id } from "@dating-ai/backend";
@@ -24,10 +30,13 @@ export default function ChatsScreen() {
   const router = useRouter();
   const { t } = useTranslation();
   const [activeTab, setActiveTab] = useState<TabValue>("chats");
+  const [isMissionsOpen, setIsMissionsOpen] = useState(false);
   const { conversations, isLoading } = useConversations();
+  useCatalogCache({ prefetch: true });
   const { profiles: likedProfiles, isLoading: isLoadingLikes } =
     useLikedProfiles();
   const { startConversation } = useStartConversation();
+  const { presentPaywall } = usePurchases();
   const mutedColor = useThemeColor("muted");
 
   // Filter liked profiles that don't have conversations yet (new matches)
@@ -87,6 +96,30 @@ export default function ChatsScreen() {
       }
       if (structuredContent.type === "chat_error") {
         return { text: t("chats.replyFailed"), isImage: false };
+      }
+      if (structuredContent.type === "level_up") {
+        return { text: t("chats.leveledUp"), isImage: false };
+      }
+      if (structuredContent.type === "inner_thought") {
+        return { text: t("chats.innerThought"), isImage: false };
+      }
+      if (structuredContent.type === "story_start") {
+        return { text: t("chats.startedScene"), isImage: false };
+      }
+      if (structuredContent.type === "voice_note") {
+        return { text: "Voice note", isImage: false };
+      }
+      if (structuredContent.type === "gift_sent") {
+        return { text: "Sent a thoughtful gift", isImage: false };
+      }
+      if (structuredContent.type === "game_result") {
+        return { text: "Mini-game result", isImage: false };
+      }
+      if (structuredContent.type === "couple_photo") {
+        return { text: t("couplePhoto.chatPreview"), isImage: true };
+      }
+      if (structuredContent.type === "couple_photo_invite") {
+        return { text: t("couplePhoto.invitePreview"), isImage: false };
       }
 
       return { text: t("chats.startConversation"), isImage: false };
@@ -230,8 +263,7 @@ export default function ChatsScreen() {
             <Text className="text-foreground font-semibold">
               {item.profile?.name ?? t("chats.aiProfile")}
             </Text>
-            {/* Hide level badge */}
-            {/* <LevelBadge level={item.relationshipLevel} size="sm" /> */}
+            <LevelBadge level={item.relationshipLevel} size="sm" />
           </View>
           <View className="flex-row items-center gap-1 mt-0.5">
             {lastMessage.isImage && <Image size={14} color={mutedColor} />}
@@ -275,6 +307,10 @@ export default function ChatsScreen() {
         edges={["top"]}
       >
         <Header title={t("tabs.chats")} showSettings={false} />
+        <DailyStreakCard
+          onSubscribe={() => void presentPaywall()}
+          onOpenMissions={() => setIsMissionsOpen(true)}
+        />
         {isLoading ? (
           renderSkeleton()
         ) : conversations.length === 0 && newMatches.length === 0 ? (
@@ -299,6 +335,15 @@ export default function ChatsScreen() {
           />
         )}
       </SafeAreaView>
+
+      <DailyMissionsSheet
+        isOpen={isMissionsOpen}
+        onClose={() => setIsMissionsOpen(false)}
+        onSubscribe={() => {
+          setIsMissionsOpen(false);
+          void presentPaywall();
+        }}
+      />
     </View>
   );
 }
