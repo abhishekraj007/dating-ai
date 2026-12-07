@@ -15,6 +15,8 @@ import { useChatScroll } from "./useChatScroll";
 import { useBubblePacing } from "./useBubblePacing";
 import { useChatKeyboardList } from "./useChatKeyboardList";
 import { CREDIT_COSTS, useCredits } from "./useCredits";
+import { useEngagement, type ReplySuggestionItem } from "./useEngagement";
+import { useCouplePhotos } from "./useCouplePhotos";
 import { normalizeVideoDuration, videoCreditCost } from "@/lib/video-duration";
 import { useTranslation } from "@/hooks/use-translation";
 import { usePurchases } from "@/contexts/purchases-context";
@@ -119,8 +121,51 @@ export function useChatScreen() {
   const { sendMessage, sendMessageWithOptimistic, retryMessage, stopResponse } =
     useSendMessage();
 
-  // Credits for client-side checking
-  const { credits, hasEnoughCredits } = useCredits();
+  // Credits and engagement for client-side checking
+  const {
+    credits,
+    isPremium,
+    canSendFreeText,
+    hasEnoughCredits,
+  } = useCredits();
+  const {
+    engagement,
+    gifts,
+    giftCatalog,
+    scenarios: storyScenarios,
+    miniGames,
+    freeGamesRemainingToday,
+    isSendingGift,
+    isRequestingVoiceNote,
+    isStartingGame,
+    revealInnerThought,
+    generateReplySuggestions,
+    generateDiaryEntry,
+    startStoryScenario,
+    endStoryScenario,
+    addMemory,
+    deleteMemory,
+    sendVirtualGift,
+    startMiniGame,
+    completeMiniGame,
+    requestVoiceNote,
+  } = useEngagement(id);
+  const {
+    hasSelfie,
+    selfieUrl,
+    hasFreeFirstPhoto,
+    hasFreeWeeklyProPhoto,
+    effectiveCost: couplePhotoCost,
+    scenes: coupleScenes,
+    couplePhotos,
+    isUploadingSelfie,
+    isGeneratingPhoto,
+    unlockingPhotoId: unlockingCouplePhotoId,
+    pickAndUploadSelfie,
+    deleteUserSelfie,
+    generateCouplePhoto,
+    unlockCouplePhoto,
+  } = useCouplePhotos(id);
   const { presentPaywall } = usePurchases();
 
   // Derive profile
@@ -145,9 +190,22 @@ export function useChatScreen() {
   // Topics and suggestions sheets
   const [isTopicsSheetOpen, setIsTopicsSheetOpen] = useState(false);
   const [isSuggestionsSheetOpen, setIsSuggestionsSheetOpen] = useState(false);
+  const [isMemoriesSheetOpen, setIsMemoriesSheetOpen] = useState(false);
+  const [isStorySheetOpen, setIsStorySheetOpen] = useState(false);
+  const [isMiniGamesSheetOpen, setIsMiniGamesSheetOpen] = useState(false);
+  const [isGiftStoreSheetOpen, setIsGiftStoreSheetOpen] = useState(false);
+  const [isCouplePhotoSheetOpen, setIsCouplePhotoSheetOpen] = useState(false);
+  const [couplePhotoInitialSceneId, setCouplePhotoInitialSceneId] = useState<
+    string | null
+  >(null);
   const [isActionsSheetOpen, setIsActionsSheetOpen] = useState(false);
   const [isChatLanguageOpen, setIsChatLanguageOpen] = useState(false);
   const [isVideoDurationOpen, setIsVideoDurationOpen] = useState(false);
+  const [isRevealingThought, setIsRevealingThought] = useState(false);
+  const [isLoadingSuggestions, setIsLoadingSuggestions] = useState(false);
+  const [replySuggestions, setReplySuggestions] = useState<
+    Array<ReplySuggestionItem>
+  >([]);
 
   const [isSending, setIsSending] = useState(false);
   const [pendingAssistantState, setPendingAssistantState] = useState<{
@@ -325,7 +383,12 @@ export function useChatScreen() {
         return false;
       }
 
-      if (!hasFreeTextMessages && !hasEnoughCredits("TEXT_MESSAGE")) {
+      if (
+        !isPremium &&
+        !hasFreeTextMessages &&
+        !canSendFreeText &&
+        !hasEnoughCredits("TEXT_MESSAGE")
+      ) {
         handleOpenBuyCredits();
         return false;
       }
@@ -373,11 +436,13 @@ export function useChatScreen() {
       }
     },
     [
+      canSendFreeText,
       clearPendingAssistantState,
       hasEnoughCredits,
       hasFreeTextMessages,
       handleOpenBuyCredits,
       id,
+      isPremium,
       isSending,
       markUserInteraction,
       t,
@@ -483,10 +548,218 @@ export function useChatScreen() {
     setIsTopicsSheetOpen(true);
   };
 
+  const loadReplySuggestions = async () => {
+    if (!id || isLoadingSuggestions) return;
+    setIsLoadingSuggestions(true);
+    try {
+      const items = await generateReplySuggestions();
+      setReplySuggestions(items);
+    } catch (error) {
+      console.error("Failed to generate reply suggestions:", error);
+    } finally {
+      setIsLoadingSuggestions(false);
+    }
+  };
+
   const handleOpenSuggestionsSheet = () => {
     markUserInteraction();
     dismissKeyboard();
     setIsSuggestionsSheetOpen(true);
+    void loadReplySuggestions();
+  };
+
+  const handleOpenMemoriesSheet = () => {
+    markUserInteraction();
+    dismissKeyboard();
+    setIsMemoriesSheetOpen(true);
+  };
+
+  const handleOpenStorySheet = () => {
+    markUserInteraction();
+    dismissKeyboard();
+    setIsStorySheetOpen(true);
+  };
+
+  const handleRevealInnerThought = async () => {
+    if (!id || isRevealingThought) return;
+    markUserInteraction();
+    dismissKeyboard();
+
+    const freePeeks = engagement?.freeThoughtPeeksRemaining ?? 0;
+    if (
+      !isPremium &&
+      freePeeks <= 0 &&
+      !hasEnoughCredits("INNER_THOUGHT")
+    ) {
+      handleOpenBuyCredits();
+      return;
+    }
+
+    setIsRevealingThought(true);
+    try {
+      await revealInnerThought();
+      scrollToBottom(true);
+    } catch (error: unknown) {
+      const errorMessage =
+        error instanceof Error ? error.message : String(error);
+      if (errorMessage.includes("Insufficient credits")) {
+        handleOpenBuyCredits();
+      } else {
+        console.error("Failed to reveal inner thought:", error);
+        Alert.alert(t("alerts.error"), t("alerts.tryAgainMoment"));
+      }
+    } finally {
+      setIsRevealingThought(false);
+    }
+  };
+
+  const handleStartScenario = async (scenarioId: string) => {
+    if (!id) return;
+    try {
+      await startStoryScenario(scenarioId, platform);
+      setIsStorySheetOpen(false);
+      scrollToBottom(true);
+    } catch (error: unknown) {
+      const errorMessage =
+        error instanceof Error ? error.message : String(error);
+      if (errorMessage.includes("Premium required")) {
+        setIsStorySheetOpen(false);
+        void presentPaywall();
+      } else {
+        console.error("Failed to start story scenario:", error);
+        Alert.alert(t("alerts.error"), t("alerts.tryAgainMoment"));
+      }
+    }
+  };
+
+  const handleEndScenario = async () => {
+    try {
+      await endStoryScenario();
+    } catch (error) {
+      console.error("Failed to end story scenario:", error);
+    }
+  };
+
+  const handleOpenGamesSheet = () => {
+    dismissKeyboard();
+    setIsMiniGamesSheetOpen(true);
+  };
+
+  const handleOpenGiftsSheet = () => {
+    dismissKeyboard();
+    setIsGiftStoreSheetOpen(true);
+  };
+
+  const handleOpenCouplePhotoSheet = (sceneId?: string) => {
+    dismissKeyboard();
+    setCouplePhotoInitialSceneId(sceneId ?? null);
+    setIsCouplePhotoSheetOpen(true);
+  };
+
+  const handlePickCoupleSelfie = async (
+    source: "library" | "camera",
+  ): Promise<boolean> => {
+    setIsCouplePhotoSheetOpen(false);
+    await new Promise((resolve) => setTimeout(resolve, 350));
+    let reopened = false;
+    const reopenSheet = () => {
+      if (reopened) return;
+      reopened = true;
+      setIsCouplePhotoSheetOpen(true);
+    };
+    try {
+      return await pickAndUploadSelfie(source, {
+        onPickerDismissed: reopenSheet,
+      });
+    } finally {
+      reopenSheet();
+    }
+  };
+
+  const handleGenerateCouplePhoto = async (args: {
+    sceneId: string;
+    customScene?: string;
+  }) => {
+    await generateCouplePhoto({
+      sceneId: args.sceneId,
+      customScene: args.customScene,
+      source: couplePhotoInitialSceneId ? "invite" : "user",
+    });
+    scrollToBottom(true);
+  };
+
+  const handleAcceptCoupleInvite = (sceneId: string) => {
+    handleOpenCouplePhotoSheet(sceneId);
+  };
+
+  const handleUnlockCouplePhoto = async (photoId: Id<"couplePhotos">) => {
+    try {
+      await unlockCouplePhoto(photoId);
+    } catch (error) {
+      const msg = error instanceof Error ? error.message : String(error);
+      if (msg.includes("Insufficient credits")) {
+        handleOpenBuyCredits();
+      } else {
+        console.error("Failed to unlock couple photo:", error);
+        Alert.alert(t("alerts.error"), t("alerts.tryAgainMoment"));
+      }
+    }
+  };
+
+  const unlockedCouplePhotoIds = new Set(
+    couplePhotos
+      .filter((photo: { isLocked: boolean }) => !photo.isLocked)
+      .map((photo: { _id: Id<"couplePhotos"> }) => String(photo._id)),
+  );
+
+  const handleRequestVoiceNote = async () => {
+    if (!id || isRequestingVoiceNote || isSending) return;
+    dismissKeyboard();
+    try {
+      await requestVoiceNote();
+      scrollToBottom(true);
+    } catch (error: unknown) {
+      const errorMessage =
+        error instanceof Error ? error.message : String(error);
+      if (errorMessage.includes("Insufficient credits")) {
+        handleOpenBuyCredits();
+      } else {
+        console.error("Failed to request voice note:", error);
+        Alert.alert(t("alerts.error"), t("alerts.tryAgainMoment"));
+      }
+    }
+  };
+
+  const handleSendGift = async (giftId: string) => {
+    const result = await sendVirtualGift(giftId);
+    scrollToBottom(true);
+    return result;
+  };
+
+  const handleCompleteMiniGame = async (args: {
+    gameType:
+      | "would_you_rather"
+      | "two_truths"
+      | "truth_or_dare"
+      | "vibe_check";
+    title: string;
+    scoreLabel: string;
+    summary: string;
+    compatibilityBoost?: number;
+  }) => {
+    const result = await completeMiniGame(args);
+    scrollToBottom(true);
+    return result;
+  };
+
+  const handleSendTruthOrDareToChat = async (promptText: string) => {
+    await completeMiniGame({
+      gameType: "truth_or_dare",
+      title: "Truth or Dare",
+      scoreLabel: "In Chat",
+      summary: promptText,
+    });
+    await handleSend(promptText);
   };
 
   const handleOpenMessageActions = useCallback(
@@ -747,12 +1020,47 @@ export function useChatScreen() {
     setIsTopicsSheetOpen,
     isSuggestionsSheetOpen,
     setIsSuggestionsSheetOpen,
+    isMemoriesSheetOpen,
+    setIsMemoriesSheetOpen,
+    isStorySheetOpen,
+    setIsStorySheetOpen,
+    isMiniGamesSheetOpen,
+    setIsMiniGamesSheetOpen,
+    isGiftStoreSheetOpen,
+    setIsGiftStoreSheetOpen,
+    isCouplePhotoSheetOpen,
+    setIsCouplePhotoSheetOpen,
+    couplePhotoInitialSceneId,
     isActionsSheetOpen,
     setIsActionsSheetOpen,
     isChatLanguageOpen,
     setIsChatLanguageOpen,
     isVideoDurationOpen,
     setIsVideoDurationOpen,
+    isRevealingThought,
+    isRequestingVoiceNote,
+    isSendingGift,
+    isStartingGame,
+    isLoadingSuggestions,
+    replySuggestions,
+    engagement,
+    gifts,
+    giftCatalog,
+    storyScenarios,
+    miniGames,
+    freeGamesRemainingToday,
+    hasSelfie,
+    selfieUrl,
+    hasFreeFirstPhoto,
+    hasFreeWeeklyProPhoto,
+    couplePhotoCost,
+    coupleScenes,
+    couplePhotos,
+    unlockedCouplePhotoIds,
+    isUploadingSelfie,
+    isGeneratingPhoto,
+    unlockingCouplePhotoId,
+    isPremium,
 
     // Computed values
     interactiveQuizQuestionId,
@@ -765,6 +1073,28 @@ export function useChatScreen() {
     handleStartQuiz,
     handleOpenTopicsSheet,
     handleOpenSuggestionsSheet,
+    handleRefreshSuggestions: loadReplySuggestions,
+    handleOpenMemoriesSheet,
+    handleOpenStorySheet,
+    handleRevealInnerThought,
+    handleStartScenario,
+    handleEndScenario,
+    handleOpenGamesSheet,
+    handleOpenGiftsSheet,
+    handleOpenCouplePhotoSheet,
+    handleGenerateCouplePhoto,
+    handleAcceptCoupleInvite,
+    handleUnlockCouplePhoto,
+    pickAndUploadSelfie: handlePickCoupleSelfie,
+    deleteUserSelfie,
+    handleRequestVoiceNote,
+    handleSendGift,
+    handleStartMiniGame: startMiniGame,
+    handleCompleteMiniGame,
+    handleSendTruthOrDareToChat,
+    addMemory,
+    deleteMemory,
+    generateDiaryEntry,
     handleOpenMessageActions,
     handleDeleteMessage,
     handleQuizAnswer,

@@ -12,6 +12,7 @@ import {
   Users,
   UserRound,
   SlidersHorizontal,
+  Layers,
 } from "lucide-react";
 import { useRouter, usePathname } from "next/navigation";
 import { useQuery } from "convex/react";
@@ -55,6 +56,11 @@ const menuItems = [
     title: "Characters",
     url: "/characters",
     icon: Users,
+  },
+  {
+    title: "Catalog",
+    url: "/catalog",
+    icon: Layers,
   },
   {
     title: "Uploads",

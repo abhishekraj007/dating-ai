@@ -147,7 +147,15 @@ function getStructuredMessagePayload(value: string): string | null {
       parsed.type === "video_processing" ||
       parsed.type === "video_failed" ||
       parsed.type === "chat_error" ||
-      parsed.type === "credits_required"
+      parsed.type === "credits_required" ||
+      parsed.type === "level_up" ||
+      parsed.type === "inner_thought" ||
+      parsed.type === "story_start" ||
+      parsed.type === "voice_note" ||
+      parsed.type === "gift_sent" ||
+      parsed.type === "game_result" ||
+      parsed.type === "couple_photo" ||
+      parsed.type === "couple_photo_invite"
     ) {
       return JSON.stringify(parsed);
     }
@@ -633,36 +641,159 @@ function processMessage(msg: any, index: number): ProcessedMessage[] {
     ];
   }
 
-  // For assistant messages, extract tool outputs
+  const isStreaming = msg.status === "streaming" || msg.status === "pending";
+  const isMediaToolMsg = isMediaToolAgentMessage(msg);
+
+  if (Array.isArray(msg.parts) && msg.parts.length > 0) {
+    let lastPlainTextPartIndex = -1;
+    for (let i = 0; i < msg.parts.length; i += 1) {
+      const part = msg.parts[i];
+      if (
+        part.type === "text" &&
+        typeof part.text === "string" &&
+        stripStructuredPayloadsFromText(part.text) !== ""
+      ) {
+        lastPlainTextPartIndex = i;
+      }
+    }
+
+    const emitted: ProcessedMessage[] = [];
+    const seenStructured = new Set<string>();
+    let toolIndex = 0;
+    let textGroupCount = 0;
+
+    const emitStructured = (
+      raw: string,
+      partIndex: number,
+      fromToolPart: boolean,
+    ) => {
+      let payloads = dedupeMediaPayloads(
+        extractStructuredPayloadsFromText(raw),
+      );
+      if (isMediaToolMsg) {
+        payloads = payloads.filter((payload) => {
+          const parsed = parseMediaPayload(payload);
+          return !parsed || parsed.type.endsWith("_request");
+        });
+      }
+
+      for (const payload of payloads) {
+        if (seenStructured.has(payload)) {
+          continue;
+        }
+        seenStructured.add(payload);
+
+        emitted.push({
+          _id: `${baseId}-tool-${toolIndex}`,
+          renderKey:
+            emitted.length === 0
+              ? renderKey
+              : fromToolPart
+                ? `${renderKey}-tool-${toolIndex}`
+                : `${renderKey}-p${partIndex}-s${toolIndex}`,
+          _creationTime: msg._creationTime + emitted.length,
+          role: msg.role,
+          content: payload,
+          order: msg.order,
+          isStreaming: false,
+        });
+        toolIndex += 1;
+      }
+    };
+
+    for (let partIndex = 0; partIndex < msg.parts.length; partIndex += 1) {
+      const part = msg.parts[partIndex];
+
+      if (
+        part.type?.startsWith("tool-") &&
+        part.output &&
+        part.state === "output-available"
+      ) {
+        if (typeof part.output === "string") {
+          emitStructured(part.output, partIndex, true);
+        }
+      } else if (part.type === "text" && typeof part.text === "string") {
+        if (part.state !== "streaming") {
+          emitStructured(part.text, partIndex, false);
+        }
+
+        const plainText = stripStructuredPayloadsFromText(part.text);
+        if (plainText !== "") {
+          const bubbles = splitReplyIntoBubbles(plainText);
+          const isFirstTextGroup = textGroupCount === 0;
+
+          bubbles.forEach((content, i) => {
+            emitted.push({
+              _id: isFirstTextGroup
+                ? i === 0
+                  ? baseId
+                  : `${baseId}-part-${i}`
+                : `${baseId}-p${partIndex}-part-${i}`,
+              renderKey: isFirstTextGroup
+                ? i === 0
+                  ? renderKey
+                  : `${renderKey}-part-${i}`
+                : `${renderKey}-p${partIndex}-part-${i}`,
+              _creationTime: msg._creationTime + emitted.length,
+              role: msg.role,
+              content,
+              order: msg.order,
+              isStreaming:
+                isStreaming &&
+                partIndex === lastPlainTextPartIndex &&
+                i === bubbles.length - 1,
+              bubbleIndex: i,
+            });
+          });
+
+          textGroupCount += 1;
+        }
+      }
+    }
+
+    if (emitted.length > 0) {
+      return emitted;
+    }
+  }
+
+  // Fallback when msg.parts is absent/empty or emitted nothing
+  const emitted: ProcessedMessage[] = [];
   const toolOutputs = extractToolOutputs(msg);
 
-  // If we have structured tool outputs, create a message for each
-  if (toolOutputs.length > 0) {
-    return toolOutputs.map((output, i) => ({
+  toolOutputs.forEach((output, i) => {
+    emitted.push({
       _id: `${baseId}-tool-${i}`,
-      renderKey: i === 0 ? renderKey : `${renderKey}-tool-${i}`,
-      _creationTime: msg._creationTime + i, // Slight offset for ordering
+      renderKey: emitted.length === 0 ? renderKey : `${renderKey}-tool-${i}`,
+      _creationTime: msg._creationTime + emitted.length,
       role: msg.role,
       content: output,
       order: msg.order,
       isStreaming: false,
-    }));
+    });
+  });
+
+  if (messageText.trim() !== "") {
+    const bubbles = splitReplyIntoBubbles(messageText);
+    bubbles.forEach((content, i) => {
+      emitted.push({
+        _id: i === 0 ? baseId : `${baseId}-part-${i}`,
+        renderKey:
+          emitted.length === 0
+            ? renderKey
+            : i === 0
+              ? `${renderKey}-text`
+              : `${renderKey}-part-${i}`,
+        _creationTime: msg._creationTime + emitted.length,
+        role: msg.role,
+        content,
+        order: msg.order,
+        isStreaming: isStreaming && i === bubbles.length - 1,
+        bubbleIndex: i,
+      });
+    });
   }
 
-  // Fallback to plain text
-  const isStreaming = msg.status === "streaming" || msg.status === "pending";
-  const bubbles = splitReplyIntoBubbles(messageText);
-
-  return bubbles.map((content, i) => ({
-    _id: i === 0 ? baseId : `${baseId}-part-${i}`,
-    renderKey: i === 0 ? renderKey : `${renderKey}-part-${i}`,
-    _creationTime: msg._creationTime,
-    role: msg.role,
-    content,
-    order: msg.order,
-    isStreaming: isStreaming && i === bubbles.length - 1,
-    bubbleIndex: i,
-  }));
+  return emitted;
 }
 
 // Global state for optimistic messages - shared across hook instances

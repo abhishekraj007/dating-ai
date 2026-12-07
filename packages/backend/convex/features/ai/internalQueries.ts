@@ -109,3 +109,33 @@ export const getUserChatLanguageInternal = internalQuery({
     );
   },
 });
+
+export const getUserProfileInternal = internalQuery({
+  args: {
+    userId: v.string(),
+  },
+  handler: async (ctx, { userId }) => {
+    return await ctx.db
+      .query("profile")
+      .withIndex("by_auth_user_id", (q) => q.eq("authUserId", userId))
+      .unique();
+  },
+});
+
+export const getConversationMemoriesInternal = internalQuery({
+  args: {
+    conversationId: v.id("aiConversations"),
+    limit: v.optional(v.number()),
+  },
+  handler: async (ctx, { conversationId, limit }) => {
+    const rows = await ctx.db
+      .query("conversationMemories")
+      .withIndex("by_conversation", (q) =>
+        q.eq("conversationId", conversationId),
+      )
+      .order("desc")
+      .take(limit ?? 15);
+
+    return rows.map((row) => row.fact);
+  },
+});

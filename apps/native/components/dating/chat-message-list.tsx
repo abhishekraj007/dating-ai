@@ -13,6 +13,7 @@ import { KeyboardAwareLegendList } from "@legendapp/list/keyboard";
 import type { SharedValue } from "react-native-reanimated";
 import { Button, Skeleton } from "heroui-native";
 import { Hand } from "lucide-react-native";
+import type { Id } from "@dating-ai/backend/convex/_generated/dataModel";
 import { MessageBubble } from "./message-bubble";
 import { MEDIA_ROW_HEIGHT } from "./bubbles/MediaPlaceholder";
 import {
@@ -84,6 +85,10 @@ interface ChatMessageListProps {
   onBuyCredits: () => void;
   onSubscribe?: () => void;
   onOpenMessageActions: (messageId: string, messageOrder: number) => void;
+  onAcceptCoupleInvite?: (sceneId: string) => void;
+  onUnlockCouplePhoto?: (photoId: Id<"couplePhotos">) => void;
+  unlockedCouplePhotoIds?: ReadonlySet<string>;
+  unlockingCouplePhotoId?: string | null;
 }
 
 function getMessageRenderKey(item: ProcessedMessage) {
@@ -179,6 +184,10 @@ export function ChatMessageList({
   onBuyCredits,
   onSubscribe,
   onOpenMessageActions,
+  onAcceptCoupleInvite,
+  onUnlockCouplePhoto,
+  unlockedCouplePhotoIds,
+  unlockingCouplePhotoId,
 }: ChatMessageListProps) {
   const { t } = useTranslation();
   const displayMessages = useMemo(
@@ -264,6 +273,10 @@ export function ChatMessageList({
           isRetrying={isSending}
           onBuyCredits={onBuyCredits}
           onSubscribe={onSubscribe}
+          onAcceptCoupleInvite={onAcceptCoupleInvite}
+          onUnlockCouplePhoto={onUnlockCouplePhoto}
+          unlockedCouplePhotoIds={unlockedCouplePhotoIds}
+          unlockingCouplePhotoId={unlockingCouplePhotoId}
           onLongPress={
             isUser
               ? () => onOpenMessageActions(item._id, item.order)
@@ -277,6 +290,10 @@ export function ChatMessageList({
       isSending,
       onBuyCredits,
       onSubscribe,
+      onAcceptCoupleInvite,
+      onUnlockCouplePhoto,
+      unlockedCouplePhotoIds,
+      unlockingCouplePhotoId,
       onEndQuiz,
       onOpenMessageActions,
       onQuizAnswer,

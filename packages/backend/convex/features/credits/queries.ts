@@ -1,10 +1,22 @@
 import { query } from "../../_generated/server";
 import { v } from "convex/values";
 import * as Users from "../../model/user";
+import { CREDITS_PRICING } from "./pricing";
+
+export function getUtcDateKey(offsetDays = 0): string {
+  const date = new Date(Date.now() + offsetDays * 86_400_000);
+  return date.toISOString().slice(0, 10);
+}
+
+export function getCheckInRewardForStreak(streak: number): number {
+  return Math.min(
+    CREDITS_PRICING.DAILY_CHECKIN_MAX_CREDITS,
+    CREDITS_PRICING.DAILY_CHECKIN_MIN_CREDITS + Math.max(0, streak - 1),
+  );
+}
 
 /**
- * Get user's current credit balance and premium status
- * Premium status is read from the profile table.
+ * Get user's current credit balance, premium status, daily free messages, and streak.
  */
 export const getUserCredits = query({
   args: {},
@@ -14,6 +26,12 @@ export const getUserCredits = query({
       credits: v.number(),
       isPremium: v.boolean(),
       name: v.string(),
+      dailyFreeMessagesRemaining: v.number(),
+      dailyFreeMessagesLimit: v.number(),
+      currentStreak: v.number(),
+      longestStreak: v.number(),
+      hasCheckedInToday: v.boolean(),
+      nextCheckInReward: v.number(),
     }),
   ),
   handler: async (ctx) => {
@@ -22,10 +40,36 @@ export const getUserCredits = query({
       return null;
     }
 
+    const profile = userData.profile;
+    const isPremium = Boolean(profile?.isPremium);
+    const today = getUtcDateKey(0);
+    const yesterday = getUtcDateKey(-1);
+
+    const usedToday =
+      profile?.dailyFreeMessagesDate === today
+        ? (profile?.dailyFreeMessagesUsed ?? 0)
+        : 0;
+    const dailyFreeMessagesRemaining = isPremium
+      ? CREDITS_PRICING.DAILY_FREE_MESSAGES
+      : Math.max(0, CREDITS_PRICING.DAILY_FREE_MESSAGES - usedToday);
+
+    const lastCheckInDate = profile?.lastCheckInDate;
+    const hasCheckedInToday = lastCheckInDate === today;
+    const storedStreak = profile?.currentStreak ?? 0;
+    const currentStreak =
+      hasCheckedInToday || lastCheckInDate === yesterday ? storedStreak : 0;
+    const nextStreak = hasCheckedInToday ? currentStreak : currentStreak + 1;
+
     return {
-      credits: userData.profile?.credits ?? 0,
-      isPremium: Boolean(userData.profile?.isPremium),
-      name: userData.profile?.name ?? userData.userMetadata.name ?? "",
+      credits: profile?.credits ?? 0,
+      isPremium,
+      name: profile?.name ?? userData.userMetadata.name ?? "",
+      dailyFreeMessagesRemaining,
+      dailyFreeMessagesLimit: CREDITS_PRICING.DAILY_FREE_MESSAGES,
+      currentStreak,
+      longestStreak: profile?.longestStreak ?? currentStreak,
+      hasCheckedInToday,
+      nextCheckInReward: getCheckInRewardForStreak(nextStreak),
     };
   },
 });

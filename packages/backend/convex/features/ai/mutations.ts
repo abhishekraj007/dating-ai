@@ -26,6 +26,9 @@ import {
   createAIProfileAgent,
 } from "./agent";
 import { CREDITS_PRICING } from "../credits/pricing";
+import { incrementDailyMissionMetric } from "../credits/missions";
+import { getUtcDateKey } from "../credits/queries";
+import { getRelationshipStage } from "./relationship";
 import { r2 } from "../../uploads";
 import { rateLimiter } from "../../lib/rateLimit";
 import {
@@ -171,6 +174,8 @@ export const startConversation = mutation({
       profileName: profile.name,
       profileAvatarImageKey: profile.avatarImageKey,
       openingMessageStatus: "pending",
+      freeThoughtPeeksRemaining: 1,
+      proactiveEnabled: true,
       ...(grantFreeMessages
         ? { freeMessagesRemaining: CREDITS_PRICING.ONBOARDING_FREE_MESSAGES }
         : {}),
@@ -252,10 +257,29 @@ export const sendMessage = mutation({
     const isImageRequest = isLikelyChatImageRequest(content);
     const isMediaRequest = isVideoRequest || isImageRequest;
     const mediaCost = isVideoRequest ? videoCost : imageCost;
+    const isPremium = Boolean(profile.isPremium);
+    const today = getUtcDateKey(0);
+    const dailyUsedToday =
+      profile.dailyFreeMessagesDate === today
+        ? (profile.dailyFreeMessagesUsed ?? 0)
+        : 0;
+    const hasDailyFreeAllowance =
+      !isMediaRequest &&
+      !isPremium &&
+      dailyUsedToday < CREDITS_PRICING.DAILY_FREE_MESSAGES;
     const freeMessagesRemaining = conversation.freeMessagesRemaining ?? 0;
-    const usesFreeMessage = !isMediaRequest && freeMessagesRemaining > 0;
+    const usesOnboardingFreeMessage =
+      !isMediaRequest && !isPremium && freeMessagesRemaining > 0;
+    const usesDailyFreeMessage =
+      !isMediaRequest &&
+      !isPremium &&
+      !usesOnboardingFreeMessage &&
+      hasDailyFreeAllowance;
+    const isTextFreeForUser =
+      !isMediaRequest &&
+      (isPremium || usesOnboardingFreeMessage || usesDailyFreeMessage);
 
-    if (!usesFreeMessage && currentCredits < messageCost) {
+    if (!isTextFreeForUser && currentCredits < messageCost) {
       throw new Error("Insufficient credits");
     }
 
@@ -274,7 +298,9 @@ export const sendMessage = mutation({
 
     // Update conversation stats
     const newMessageCount = conversation.messageCount + 1;
+    const previousLevel = conversation.relationshipLevel;
     const newLevel = calculateRelationshipLevel(newMessageCount);
+    const didLevelUp = newLevel > previousLevel;
     const newScore = calculateCompatibilityScore(
       conversation.compatibilityScore,
       newMessageCount,
@@ -289,7 +315,7 @@ export const sendMessage = mutation({
       lastMessageRole: "user",
       pendingPromptMessageId:
         isMediaRequest && currentCredits < mediaCost ? null : messageId,
-      ...(usesFreeMessage
+      ...(usesOnboardingFreeMessage
         ? { freeMessagesRemaining: freeMessagesRemaining - 1 }
         : {}),
     });
@@ -308,11 +334,45 @@ export const sendMessage = mutation({
       return { messageId };
     }
 
-    if (!isMediaRequest && !usesFreeMessage) {
-      await ctx.db.patch(profile._id, {
-        credits: currentCredits - messageCost,
+    let updatedCredits = currentCredits;
+    const profilePatch: Record<string, unknown> = {};
+
+    if (!isMediaRequest && !isTextFreeForUser) {
+      updatedCredits = currentCredits - messageCost;
+      profilePatch.credits = updatedCredits;
+    }
+
+    if (usesDailyFreeMessage) {
+      profilePatch.dailyFreeMessagesDate = today;
+      profilePatch.dailyFreeMessagesUsed = dailyUsedToday + 1;
+    }
+
+    if (didLevelUp) {
+      const stage = getRelationshipStage(newLevel);
+      updatedCredits += CREDITS_PRICING.LEVEL_UP_BONUS_CREDITS;
+      profilePatch.credits = updatedCredits;
+
+      await saveMessage(ctx, components.agent, {
+        threadId: conversation.threadId,
+        userId: user._id,
+        message: {
+          role: "assistant",
+          content: JSON.stringify({
+            type: "level_up",
+            level: newLevel,
+            stageName: stage.name,
+            bonusCredits: CREDITS_PRICING.LEVEL_UP_BONUS_CREDITS,
+          }),
+        },
+        agentName: aiProfile.name,
       });
     }
+
+    if (Object.keys(profilePatch).length > 0) {
+      await ctx.db.patch(profile._id, profilePatch);
+    }
+
+    await incrementDailyMissionMetric(ctx, user._id, "messagesSent", 1);
 
     // Schedule async AI response generation with pre-fetched data
     await ctx.scheduler.runAfter(
@@ -2012,6 +2072,8 @@ export const clearChat = mutation({
       relationshipLevel: 1,
       compatibilityScore: 60,
       lastMessageAt: Date.now(),
+      activeScenario: undefined,
+      latestInnerThought: undefined,
     });
 
     return { success: true, newThreadId };

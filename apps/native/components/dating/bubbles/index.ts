@@ -15,6 +15,14 @@ export {
 } from "./VideoBubble";
 export { ChatErrorBubble } from "./ChatErrorBubble";
 export { CreditsRequiredBubble } from "./CreditsRequiredBubble";
+export { InnerThoughtBubble } from "./InnerThoughtBubble";
+export { LevelUpBubble } from "./LevelUpBubble";
+export { StoryStartBubble } from "./StoryStartBubble";
+export { VoiceNoteBubble } from "./VoiceNoteBubble";
+export { GiftBubble } from "./GiftBubble";
+export { GameResultBubble } from "./GameResultBubble";
+export { CouplePhotoBubble } from "./CouplePhotoBubble";
+export { CouplePhotoInviteBubble } from "./CouplePhotoInviteBubble";
 export {
   AITextBubble,
   UserTextBubble,

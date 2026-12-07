@@ -27,6 +27,20 @@ export default defineSchema({
     // Storage quota tracking (enforced in onSyncMetadata)
     storageBytesUsed: v.optional(v.number()),
     uploadCount: v.optional(v.number()),
+    // Daily free message quota & check-in streak
+    dailyFreeMessagesUsed: v.optional(v.number()),
+    dailyFreeMessagesDate: v.optional(v.string()),
+    currentStreak: v.optional(v.number()),
+    longestStreak: v.optional(v.number()),
+    lastCheckInDate: v.optional(v.string()),
+    // Engagement allowances (free voice note trial, daily free mini-game, selfie & couple photo allowance)
+    freeVoiceNotesUsed: v.optional(v.number()),
+    dailyFreeGamesUsed: v.optional(v.number()),
+    dailyFreeGamesDate: v.optional(v.string()),
+    userSelfieKey: v.optional(v.string()),
+    userSelfieUpdatedAt: v.optional(v.number()),
+    freeCouplePhotosUsed: v.optional(v.number()),
+    proWeeklyCouplePhotoWeek: v.optional(v.string()),
   })
     .index("by_auth_user_id", ["authUserId"])
     .index("by_email", ["email"])
@@ -257,6 +271,26 @@ export default defineSchema({
       v.union(v.literal("pending"), v.literal("ready"), v.literal("failed")),
     ),
     freeMessagesRemaining: v.optional(v.number()),
+    activeScenario: v.optional(
+      v.object({
+        id: v.string(),
+        title: v.string(),
+        setting: v.string(),
+        startedAt: v.number(),
+      }),
+    ),
+    latestInnerThought: v.optional(
+      v.object({
+        text: v.string(),
+        mood: v.string(),
+        createdAt: v.number(),
+        afterMessageCount: v.number(),
+      }),
+    ),
+    freeThoughtPeeksRemaining: v.optional(v.number()),
+    lastProactiveAt: v.optional(v.number()),
+    lastProactivePhotoAt: v.optional(v.number()),
+    proactiveEnabled: v.optional(v.boolean()),
   })
     .index("by_user", ["userId"])
     .index("by_user_and_profile", ["userId", "aiProfileId"])
@@ -544,4 +578,137 @@ export default defineSchema({
     updatedAt: v.number(),
     updatedBy: v.string(),
   }).index("by_key", ["key"]),
+
+  // Long-term structured memories per conversation
+  conversationMemories: defineTable({
+    conversationId: v.id("aiConversations"),
+    userId: v.string(),
+    aiProfileId: v.id("aiProfiles"),
+    fact: v.string(),
+    category: v.union(
+      v.literal("about_you"),
+      v.literal("preferences"),
+      v.literal("moments"),
+      v.literal("inside_jokes"),
+    ),
+    source: v.union(v.literal("auto"), v.literal("user")),
+    createdAt: v.number(),
+  })
+    .index("by_conversation", ["conversationId"])
+    .index("by_user", ["userId"]),
+
+  // Daily character diary entries written from the AI companion's perspective
+  characterDiaryEntries: defineTable({
+    conversationId: v.id("aiConversations"),
+    userId: v.string(),
+    aiProfileId: v.id("aiProfiles"),
+    title: v.string(),
+    entry: v.string(),
+    mood: v.string(),
+    dateKey: v.string(),
+    createdAt: v.number(),
+  })
+    .index("by_conversation", ["conversationId"])
+    .index("by_conversation_date", ["conversationId", "dateKey"]),
+
+  // Virtual gifts sent to AI companions for Bond XP + voice reactions
+  conversationGifts: defineTable({
+    conversationId: v.id("aiConversations"),
+    userId: v.string(),
+    aiProfileId: v.id("aiProfiles"),
+    giftId: v.string(),
+    giftName: v.string(),
+    creditsSpent: v.number(),
+    bondXp: v.number(),
+    createdAt: v.number(),
+  })
+    .index("by_conversation", ["conversationId"])
+    .index("by_user", ["userId"]),
+
+  // Daily engagement missions progress (UTC day scoped per user)
+  dailyMissionProgress: defineTable({
+    userId: v.string(),
+    dateKey: v.string(),
+    messagesSent: v.number(),
+    gamesPlayed: v.number(),
+    engagementActions: v.number(),
+    claimedMissionIds: v.array(v.string()),
+    updatedAt: v.number(),
+  }).index("by_user_date", ["userId", "dateKey"]),
+
+  // Shared AI + user couple photos & Polaroid album
+  couplePhotos: defineTable({
+    conversationId: v.id("aiConversations"),
+    userId: v.string(),
+    aiProfileId: v.id("aiProfiles"),
+    sceneId: v.string(),
+    sceneTitle: v.string(),
+    prompt: v.string(),
+    imageKey: v.string(),
+    isLocked: v.boolean(),
+    unlockCost: v.number(),
+    source: v.union(
+      v.literal("user"),
+      v.literal("invite"),
+      v.literal("proactive"),
+    ),
+    createdAt: v.number(),
+  })
+    .index("by_conversation", ["conversationId"])
+    .index("by_user", ["userId"]),
+
+  // Admin-managed catalog: Couple Photo Scenes
+  coupleSceneCatalog: defineTable({
+    slug: v.string(),
+    title: v.string(),
+    vibe: v.string(),
+    summary: v.string(),
+    setting: v.string(),
+    isPremium: v.boolean(),
+    imageKey: v.optional(v.string()),
+    imageUpdatedAt: v.optional(v.number()),
+    sortOrder: v.number(),
+    isActive: v.boolean(),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  })
+    .index("by_slug", ["slug"])
+    .index("by_active_order", ["isActive", "sortOrder"]),
+
+  // Admin-managed catalog: Virtual Gifts
+  virtualGiftCatalog: defineTable({
+    slug: v.string(),
+    name: v.string(),
+    credits: v.number(),
+    bondXp: v.number(),
+    tagline: v.string(),
+    icon: v.string(),
+    includesVoiceNote: v.boolean(),
+    imageKey: v.optional(v.string()),
+    imageUpdatedAt: v.optional(v.number()),
+    sortOrder: v.number(),
+    isActive: v.boolean(),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  })
+    .index("by_slug", ["slug"])
+    .index("by_active_order", ["isActive", "sortOrder"]),
+
+  // Admin-managed catalog: Story Date Scenarios
+  storyScenarioCatalog: defineTable({
+    slug: v.string(),
+    title: v.string(),
+    vibe: v.string(),
+    summary: v.string(),
+    setting: v.string(),
+    isPremium: v.boolean(),
+    imageKey: v.optional(v.string()),
+    imageUpdatedAt: v.optional(v.number()),
+    sortOrder: v.number(),
+    isActive: v.boolean(),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  })
+    .index("by_slug", ["slug"])
+    .index("by_active_order", ["isActive", "sortOrder"]),
 });

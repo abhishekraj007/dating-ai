@@ -14,9 +14,28 @@ export const CREDITS_PRICING = {
   CUSTOM_VIDEO: 200,
   AI_CHARACTER_CREATION: 10, // For generating profile images
 
-  // Free tier limits
+  // Free tier limits & engagement rewards
   FREE_TRIAL_CREDITS: 0, // Credits given to new users
   ONBOARDING_FREE_MESSAGES: 2, // First onboarding chat is not charged
+  DAILY_FREE_MESSAGES: 10, // Regenerating daily free text allowance
+  DAILY_CHECKIN_MIN_CREDITS: 3,
+  DAILY_CHECKIN_MAX_CREDITS: 10,
+  INNER_THOUGHT_COST: 2,
+  LEVEL_UP_BONUS_CREDITS: 5,
+
+  // Mini-games, voice notes, virtual gifts & daily missions
+  MINI_GAME_COST: 2,
+  COMPATIBILITY_GAME_COST: 3,
+  VOICE_NOTE_COST: 2,
+  PRO_GIFT_DISCOUNT_PERCENT: 20,
+  DAILY_MISSION_REWARD: 2,
+  DAILY_DEEP_MISSION_REWARD: 3,
+  DAILY_ALL_MISSIONS_BONUS: 5,
+
+  // Couple photos
+  COUPLE_PHOTO_COST: 10,
+  COUPLE_PHOTO_PRO_COST: 8,
+  COUPLE_PHOTO_BOND_XP: 8,
 } as const;
 
 export type CreditAction = keyof typeof CREDITS_PRICING;

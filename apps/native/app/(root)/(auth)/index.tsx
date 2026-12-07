@@ -6,10 +6,11 @@ import { Image } from "expo-image";
 import { useState } from "react";
 import { useAppleAuth, useGoogleAuth } from "@/lib/betterAuth/oauth";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { X } from "lucide-react-native";
+import { Mail, X } from "lucide-react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { useTranslation } from "@/hooks/use-translation";
 import { LanguageSheet } from "@/components/language/language-sheet";
+import { EmailAuthSheet } from "@/components/auth/email-auth-sheet";
 
 const { height } = Dimensions.get("window");
 
@@ -18,6 +19,7 @@ export default function Landing() {
   const insets = useSafeAreaInsets();
   const { t, language, supportedLanguages } = useTranslation();
   const [isLanguageSheetOpen, setIsLanguageSheetOpen] = useState(false);
+  const [isEmailSheetOpen, setIsEmailSheetOpen] = useState(false);
   const { signIn: signInWithGoogle, isLoading: isGoogleLoading } =
     useGoogleAuth();
   const { signIn: signInWithApple, isLoading: isAppleLoading } = useAppleAuth();
@@ -168,6 +170,17 @@ export default function Landing() {
               )}
               <Text className="text-white">{t("auth.continueApple")}</Text>
             </Button>
+            {/* email */}
+            <Button
+              size="md"
+              className="overflow-hidden rounded-full bg-white/20"
+              variant="ghost"
+              onPress={() => setIsEmailSheetOpen(true)}
+              isDisabled={isLoading}
+            >
+              <Mail size={20} color="white" />
+              <Text className="text-white">{t("auth.continueEmail")}</Text>
+            </Button>
           </View>
           <View className="justify-center gap-1 flex-row flex-wrap items-center ">
             <Text className="text-white/50 text-sm">
@@ -184,6 +197,10 @@ export default function Landing() {
         variant="app"
         isOpen={isLanguageSheetOpen}
         onOpenChange={setIsLanguageSheetOpen}
+      />
+      <EmailAuthSheet
+        isOpen={isEmailSheetOpen}
+        onClose={() => setIsEmailSheetOpen(false)}
       />
     </>
   );

@@ -111,6 +111,70 @@ export interface CreditsRequiredData {
   message?: string;
 }
 
+export interface InnerThoughtData {
+  type: "inner_thought";
+  mood: string;
+  thought: string;
+}
+
+export interface LevelUpData {
+  type: "level_up";
+  level: number;
+  stageName: string;
+  bonusCredits?: number;
+}
+
+export interface StoryStartData {
+  type: "story_start";
+  scenarioId: string;
+  title: string;
+  vibe?: string;
+  summary?: string;
+}
+
+export interface VoiceNoteData {
+  type: "voice_note";
+  audioKey: string;
+  transcript: string;
+  durationSec: number;
+}
+
+export interface GiftSentData {
+  type: "gift_sent";
+  giftId: string;
+  giftName: string;
+  bondXp: number;
+  creditsSpent: number;
+  icon?: string;
+}
+
+export interface GameResultData {
+  type: "game_result";
+  gameType: string;
+  title: string;
+  scoreLabel: string;
+  summary: string;
+  bondXp: number;
+}
+
+export interface CouplePhotoData {
+  type: "couple_photo";
+  photoId: string;
+  imageKey: string;
+  sceneId: string;
+  sceneTitle: string;
+  isLocked: boolean;
+  unlockCost: number;
+  bondXp: number;
+}
+
+export interface CouplePhotoInviteData {
+  type: "couple_photo_invite";
+  sceneId: string;
+  sceneTitle: string;
+  pitch: string;
+}
+
 export type StructuredContent =
   | QuizQuestionData
   | QuizAnswerResultData
@@ -126,6 +190,14 @@ export type StructuredContent =
   | VideoFailedData
   | ChatErrorData
   | CreditsRequiredData
+  | InnerThoughtData
+  | LevelUpData
+  | StoryStartData
+  | VoiceNoteData
+  | GiftSentData
+  | GameResultData
+  | CouplePhotoData
+  | CouplePhotoInviteData
   | { type: string; message?: string };
 
 // Shared props for AI bubble components

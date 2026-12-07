@@ -9,6 +9,8 @@ import {
   type AppLanguage,
 } from "../../lib/languages";
 import type { ContentMode } from "../appConfig/shared";
+import { buildRelationshipPromptBlock } from "./relationship";
+import { buildActiveScenarioPromptBlock } from "./scenarios";
 
 // Default ElevenLabs voice IDs per gender
 export const DEFAULT_VOICES = {
@@ -25,6 +27,8 @@ const AI_AGENT_PROVIDER: AgentProvider =
   RAW_AGENT_PROVIDER === "openrouter" ? "openrouter" : "gateway";
 const AI_AGENT_MODEL =
   process.env.AI_AGENT_MODEL ?? "google/gemini-3.1-flash-lite-preview";
+const AI_AGENT_PREMIUM_MODEL =
+  process.env.AI_AGENT_PREMIUM_MODEL?.trim() || AI_AGENT_MODEL;
 const AI_AGENT_EMBEDDING_MODEL =
   process.env.AI_AGENT_EMBEDDING_MODEL ?? "openai/text-embedding-3-small";
 
@@ -49,15 +53,20 @@ export function getAvailableAgentProviders(): AgentProvider[] {
   });
 }
 
-export function getAgentLanguageModel(provider: AgentProvider) {
+export function getAgentLanguageModel(
+  provider: AgentProvider,
+  isPremium: boolean = false,
+) {
+  const modelId = isPremium ? AI_AGENT_PREMIUM_MODEL : AI_AGENT_MODEL;
+
   if (provider === "gateway") {
     if (!gatewayProvider) return null;
-    return gatewayProvider(AI_AGENT_MODEL);
+    return gatewayProvider(modelId);
   }
 
   if (provider === "openrouter") {
     if (!openRouterProvider) return null;
-    return openRouterProvider.chat(AI_AGENT_MODEL);
+    return openRouterProvider.chat(modelId);
   }
 
   return null;
@@ -275,6 +284,32 @@ function buildQuietFacts(profile: Doc<"aiProfiles">, hasBio: boolean): string {
   return `\n\nUse these when they fit, don't volunteer the labels: ${bits.join("; ")}.`;
 }
 
+export type PromptContextOptions = {
+  relationshipLevel?: number;
+  memories?: Array<string>;
+  activeScenario?: {
+    title: string;
+    setting: string;
+  } | null;
+};
+
+function buildMemoriesPromptBlock(memories?: Array<string>): string {
+  if (!memories || memories.length === 0) {
+    return "";
+  }
+
+  const lines = memories
+    .map((fact) => fact.trim())
+    .filter((fact) => fact.length > 0)
+    .map((fact) => `- ${fact}`);
+
+  if (lines.length === 0) {
+    return "";
+  }
+
+  return `\n\n## Things you remember about them\n${lines.join("\n")}\nUse these naturally when relevant so they feel truly known, without listing them back mechanically.`;
+}
+
 /**
  * Build a personality-based system prompt from AI profile data.
  * Dynamically adapts based on available fields and platform content mode.
@@ -283,6 +318,7 @@ export function buildPersonalityPrompt(
   profile: Doc<"aiProfiles">,
   contentMode: ContentMode = "sfw",
   chatLanguage: AppLanguage = DEFAULT_LANGUAGE,
+  options?: PromptContextOptions,
 ): string {
   const identity: Array<string> = [`You are ${profile.name}`];
   if (profile.age) identity.push(`${profile.age}`);
@@ -378,6 +414,9 @@ When they want a quiz about you, use the generateQuiz tool:
 5. Next question, or action="end" after about 5 questions or when they want to stop`;
 
   prompt += buildContentPolicyBlock(contentMode);
+  prompt += buildRelationshipPromptBlock(options?.relationshipLevel ?? 1);
+  prompt += buildMemoriesPromptBlock(options?.memories);
+  prompt += buildActiveScenarioPromptBlock(options?.activeScenario);
 
   return prompt;
 }
@@ -737,14 +776,20 @@ Ask questions one at a time, wait for answers, give feedback, then continue.`,
  * can pass an explicit provider to retry with the fallback after the
  * primary provider errors out.
  */
+export type AgentContextOptions = PromptContextOptions & {
+  isPremium?: boolean;
+};
+
 export function createAIProfileAgent(
   profile: Doc<"aiProfiles">,
   provider: AgentProvider = AI_AGENT_PROVIDER,
   contentMode: ContentMode = "sfw",
   chatLanguage: AppLanguage = DEFAULT_LANGUAGE,
   inFlightMediaContext = "",
+  options?: AgentContextOptions,
 ) {
-  const languageModel = getAgentLanguageModel(provider);
+  const isPremium = options?.isPremium ?? false;
+  const languageModel = getAgentLanguageModel(provider, isPremium);
   if (!languageModel) {
     throw new Error(
       `AI agent provider "${provider}" is not configured (missing API key).`,
@@ -754,12 +799,12 @@ export function createAIProfileAgent(
   const embeddingModel = getAgentEmbeddingModel(provider);
   const searchOptions = embeddingModel
     ? {
-        limit: 5,
+        limit: isPremium ? 8 : 5,
         vectorSearch: true,
         messageRange: { before: 2, after: 1 },
       }
     : {
-        limit: 5,
+        limit: isPremium ? 8 : 5,
         textSearch: true,
         messageRange: { before: 2, after: 1 },
       };
@@ -769,8 +814,11 @@ export function createAIProfileAgent(
     languageModel,
     textEmbeddingModel: embeddingModel,
     instructions:
-      buildPersonalityPrompt(profile, contentMode, chatLanguage) +
-      inFlightMediaContext,
+      buildPersonalityPrompt(profile, contentMode, chatLanguage, {
+        relationshipLevel: options?.relationshipLevel,
+        memories: options?.memories,
+        activeScenario: options?.activeScenario,
+      }) + inFlightMediaContext,
     tools: {
       generateImage: createGenerateImageTool(contentMode),
       generateVideo: createGenerateVideoTool(contentMode),
@@ -778,7 +826,7 @@ export function createAIProfileAgent(
     },
     maxSteps: 5,
     contextOptions: {
-      recentMessages: 20,
+      recentMessages: isPremium ? 30 : 20,
       searchOptions,
     },
   });

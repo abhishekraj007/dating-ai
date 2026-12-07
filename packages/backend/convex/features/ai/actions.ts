@@ -3,7 +3,13 @@
 import { v } from "convex/values";
 import { internalAction } from "../../_generated/server";
 import { internal, api, components } from "../../_generated/api";
-import { createAIProfileAgent, getAvailableAgentProviders, getAgentLanguageModel, buildPersonalityPrompt } from "./agent";
+import {
+  createAIProfileAgent,
+  getAvailableAgentProviders,
+  getAgentLanguageModel,
+  buildPersonalityPrompt,
+  getVoiceId,
+} from "./agent";
 import { generateText } from "ai";
 import {
   buildOpeningMessageFallback,
@@ -36,6 +42,7 @@ import {
 import { resolveContentModeForPlatform } from "../appConfig/shared";
 import { buildInFlightMediaContext } from "./chatMediaPlaceholders";
 import { IS_DEV } from "./profileGen/constants";
+import { storeVoiceAudio, synthesizeOpenRouterSpeech } from "./openrouterVoice";
 
 type ChatErrorCode = "rate_limited" | "generation_failed";
 
@@ -249,15 +256,29 @@ export const generateResponse = internalAction({
       return null;
     }
 
-    const chatLanguage = await ctx.runQuery(
-      internal.features.ai.internalQueries.getUserChatLanguageInternal,
-      { userId: convUserId! },
+    const [chatLanguage, userProfile, inFlightMedia, appConfig] =
+      await Promise.all([
+        ctx.runQuery(
+          internal.features.ai.internalQueries.getUserChatLanguageInternal,
+          { userId: convUserId! },
+        ),
+        ctx.runQuery(
+          internal.features.ai.internalQueries.getUserProfileInternal,
+          { userId: convUserId! },
+        ),
+        ctx.runQuery(
+          internal.features.ai.internalQueries.getInFlightChatMediaInternal,
+          { conversationId },
+        ),
+        ctx.runQuery(api.features.appConfig.queries.getPublicAppConfig, {}),
+      ]);
+
+    const isPremium = Boolean(userProfile?.isPremium);
+    const memories = await ctx.runQuery(
+      internal.features.ai.internalQueries.getConversationMemoriesInternal,
+      { conversationId, limit: isPremium ? 15 : 5 },
     );
 
-    const inFlightMedia = await ctx.runQuery(
-      internal.features.ai.internalQueries.getInFlightChatMediaInternal,
-      { conversationId },
-    );
     const inFlightMediaContext = buildInFlightMediaContext(
       inFlightMedia.images,
       inFlightMedia.videos,
@@ -265,10 +286,6 @@ export const generateResponse = internalAction({
 
     // Determine content mode based on app config and request platform.
     // Missing config or unknown platform defaults to "sfw"; semi_nsfw takes precedence over nsfw.
-    const appConfig = await ctx.runQuery(
-      api.features.appConfig.queries.getPublicAppConfig,
-      {},
-    );
     const contentMode = resolveContentModeForPlatform(platform, appConfig);
 
     // Try each configured provider in preferred order (primary first, then
@@ -302,6 +319,12 @@ export const generateResponse = internalAction({
           contentMode,
           chatLanguage,
           inFlightMediaContext,
+          {
+            isPremium,
+            relationshipLevel: latestConversation.relationshipLevel,
+            memories,
+            activeScenario: latestConversation.activeScenario ?? null,
+          },
         );
         result = await agent.streamText(
           ctx,
@@ -527,6 +550,17 @@ export const generateResponse = internalAction({
       internal.features.ai.mutations.finalizePendingPromptState,
       { conversationId, promptMessageId },
     );
+
+    if (
+      latestConversation.messageCount >= 2 &&
+      latestConversation.messageCount % 4 === 0
+    ) {
+      await ctx.scheduler.runAfter(
+        0,
+        internal.features.ai.engagementActions.extractConversationMemories,
+        { conversationId },
+      );
+    }
 
     return null;
   },
@@ -914,7 +948,11 @@ export const generateVoiceMessage = internalAction({
     conversationId: v.id("aiConversations"),
     text: v.string(),
   },
-  handler: async (ctx, { conversationId, text }) => {
+  returns: v.union(v.object({ audioKey: v.string() }), v.null()),
+  handler: async (
+    ctx,
+    { conversationId, text },
+  ): Promise<{ audioKey: string } | null> => {
     // Get conversation
     const conversation = await ctx.runQuery(
       internal.features.ai.internalQueries.getConversationInternal,
@@ -937,12 +975,61 @@ export const generateVoiceMessage = internalAction({
       return null;
     }
 
-    // TODO: Implement ElevenLabs TTS API call
-    // This will be implemented in the voice-gen todo
+    const synthesized = await synthesizeOpenRouterSpeech({
+      text,
+      gender: profile.gender === "male" ? "male" : "female",
+      profileId: String(profile._id),
+    });
 
-    console.log("Voice generation not yet implemented for:", text);
+    if (synthesized) {
+      const audioKey = await storeVoiceAudio(ctx, {
+        audioBuffer: synthesized.audioBuffer,
+        contentType: synthesized.contentType,
+        extension: synthesized.extension,
+        userId: conversation.userId,
+        aiProfileId: String(conversation.aiProfileId),
+      });
+      return { audioKey };
+    }
 
-    return null;
+    const elevenLabsKey = process.env.ELEVENLABS_API_KEY;
+    if (!elevenLabsKey) {
+      console.log(
+        "Voice generation skipped: OpenRouter TTS failed and ELEVENLABS_API_KEY is not configured.",
+      );
+      return null;
+    }
+
+    const voiceId = getVoiceId(profile);
+    const ttsResponse = await fetch(
+      `https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(voiceId)}`,
+      {
+        method: "POST",
+        headers: {
+          "xi-api-key": elevenLabsKey,
+          "Content-Type": "application/json",
+          Accept: "audio/mpeg",
+        },
+        body: JSON.stringify({
+          text: text.slice(0, 500),
+          model_id: "eleven_multilingual_v2",
+        }),
+      },
+    );
+
+    if (!ttsResponse.ok) {
+      console.warn(
+        `ElevenLabs TTS failed (${ttsResponse.status}):`,
+        await ttsResponse.text().catch(() => "unknown"),
+      );
+      return null;
+    }
+
+    const audioBuffer = new Uint8Array(await ttsResponse.arrayBuffer());
+    const audioKey = `chatVoices/${conversation.userId}/${conversation.aiProfileId}/${Date.now()}.mp3`;
+    await r2.store(ctx, audioBuffer, audioKey);
+
+    return { audioKey };
   },
 });
 
