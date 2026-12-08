@@ -455,6 +455,9 @@
     "titleWithName": "Keep talking to {{name}}",
     "subtitleWithName": "{{name}} is waiting for your reply. Top up credits to keep chatting."
   },
+  "credits": {
+    "buyCredits": "Buy credits"
+  },
   "quiz": {
     "started": "Quiz started",
     "letsPlay": "Let's play a quiz!",
@@ -498,6 +501,10 @@
     "claimHint": "Claim +{{count}} bonus credits today",
     "claimButton": "Claim +{{count}}",
     "claimedBadge": "Claimed",
+    "claimedToast": "+{{count}} cr claimed",
+    "dailyBonusReady": "Daily bonus ready · +{{count}} cr",
+    "checkedInPro": "Checked in · Pro Unlimited",
+    "checkedInFree": "{{remaining}} of {{limit}} free chats left",
     "goPro": "Go Pro"
   },
   "story": {
@@ -517,6 +524,7 @@
     "sheetTitle": "You & {{name}}",
     "tabBond": "Bond",
     "tabMemories": "Memory ({{count}})",
+    "tabMemoriesShort": "Memory",
     "tabDiary": "Diary",
     "levelUpTitle": "Level {{level}} · {{stage}}",
     "levelUpBonus": "+{{count}} bonus credits",
@@ -577,13 +585,16 @@
     "entryTitle": "Daily Missions",
     "entrySubtitle": "Complete quick goals for bonus credits",
     "unclaimedBadge": "{{count}} Ready",
+    "readyToClaim": "{{count}} to claim",
     "sheetTitle": "Daily Missions",
     "sheetSubtitle": "Earn bonus credits every UTC day",
     "claimed": "Claimed",
     "bonusTitle": "All 3 Missions Bonus",
     "bonusFreeHint": "Complete all 3 for +{{count}} bonus credits",
     "bonusProHint": "Pro 2x Bonus active: +{{count}} credits!",
-    "doubleWithPro": "2x with Pro"
+    "doubleWithPro": "2x with Pro",
+    "claimedToast": "+{{count}} cr claimed",
+    "claimFailed": "Couldn't claim right now"
   },
   "couplePhoto": {
     "sheetTitle": "Photo Together",
@@ -604,11 +615,12 @@
     "chooseScene": "Choose a scene",
     "customLabel": "Custom moment (optional)",
     "customPlaceholder": "Custom moment (optional)...",
-    "snapFreeCta": "Snap Photo Together · Free",
+    "snapFreeCta": "Snap Photo Together",
     "snapPaidCta": "Snap Photo Together · {{count}} cr",
     "generatingCta": "Creating your photo together...",
-    "uploadFirstError": "Add a selfie first so we can put both of you in the photo.",
-    "insufficientCredits": "You need {{count}} credits to take a photo together.",
+    "generatingBubbleLabel": "Snapping your photo...",
+    "uploadFirstError": "Hey, attach your selfie first!",
+    "insufficientCredits": "You'll need {{count}} cr for this one",
     "snapshotLabel": "Together",
     "shareLabel": "Share couple photo",
     "surpriseLocked": "Surprise photo of the two of you",
@@ -622,5 +634,17 @@
     "albumTab": "Album",
     "albumEmpty": "No photos together yet. Snap one in any scene to build your shared Polaroid album.",
     "albumCta": "Take Photo Together"
+  },
+  "toast": {
+    "tryAgainCharacter": "Hold on, let's try that again",
+    "insufficientCreditsCharacter": "You'll need {{count}} cr for this one",
+    "gameCreditsCharacter": "Need a few more credits for another round",
+    "topUpAction": "Top up",
+    "cameraPermission": "Allow camera access in Settings so we can take a selfie",
+    "libraryPermission": "Allow photo access in Settings so you can pick a selfie",
+    "selfieUploadFailed": "Couldn't upload your selfie — try again?",
+    "memoryAddFailed": "Couldn't save that note right now",
+    "diaryFailed": "Couldn't write today's entry yet — try again?",
+    "stopFailed": "Couldn't stop that reply right now"
   }
 }

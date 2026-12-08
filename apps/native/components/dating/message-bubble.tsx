@@ -34,7 +34,10 @@ import { StoryStartBubble } from "./bubbles/StoryStartBubble";
 import { VoiceNoteBubble } from "./bubbles/VoiceNoteBubble";
 import { GiftBubble } from "./bubbles/GiftBubble";
 import { GameResultBubble } from "./bubbles/GameResultBubble";
-import { CouplePhotoBubble } from "./bubbles/CouplePhotoBubble";
+import {
+  CouplePhotoBubble,
+  CouplePhotoProcessingBubble,
+} from "./bubbles/CouplePhotoBubble";
 import { CouplePhotoInviteBubble } from "./bubbles/CouplePhotoInviteBubble";
 import {
   ImageResponseBubble,
@@ -294,9 +297,13 @@ export const MessageBubble = ({
             isUnlockedInAlbum={unlockedCouplePhotoIds?.has(photoData.photoId)}
             isUnlocking={unlockingCouplePhotoId === photoData.photoId}
             onUnlockPhoto={onUnlockCouplePhoto}
+            {...bubbleProps}
           />
         );
       }
+
+      case "couple_photo_processing":
+        return <CouplePhotoProcessingBubble {...bubbleProps} />;
 
       case "couple_photo_invite":
         return (

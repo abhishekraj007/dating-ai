@@ -1,4 +1,6 @@
-import { ActivityIndicator, Text, View } from "react-native";
+import { View } from "react-native";
+import { Spinner, useThemeColor } from "heroui-native";
+import { Text } from "@/components/ui/text";
 
 const BUBBLE_ROW_MARGIN_BOTTOM = 12;
 
@@ -19,13 +21,19 @@ export function MediaPlaceholder({
   showSpinner = false,
   label,
 }: MediaPlaceholderProps) {
+  const foregroundColor = useThemeColor("foreground");
+
   return (
     <View
       style={{ width, height }}
-      className="items-center justify-center bg-white/10"
+      className="items-center justify-center bg-surface px-4"
     >
-      {showSpinner ? <ActivityIndicator size="large" color="#ec4899" /> : null}
-      {label ? <Text className="mt-3 text-sm text-muted">{label}</Text> : null}
+      {showSpinner ? <Spinner size="lg" color={foregroundColor} /> : null}
+      {label ? (
+        <Text size="xs" variant="muted" className="mt-3 text-center">
+          {label}
+        </Text>
+      ) : null}
     </View>
   );
 }

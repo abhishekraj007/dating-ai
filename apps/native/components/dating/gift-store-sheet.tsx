@@ -17,6 +17,7 @@ import {
 import { Check, Coins, Mic } from "lucide-react-native";
 import { CustomBottomSheet } from "@/components/bottom-sheet";
 import { Text } from "@/components/ui/text";
+import { useAppToast } from "@/hooks/use-app-toast";
 import { useTranslation } from "@/hooks/use-translation";
 import { GIFT_IMAGES } from "./gift-images";
 
@@ -37,6 +38,7 @@ interface GiftStoreSheetProps {
   isOpen: boolean;
   onClose: () => void;
   companionName: string;
+  companionAvatarUrl?: string | null;
   isPremium: boolean;
   credits: number;
   gifts: ReadonlyArray<GiftCatalogEntry>;
@@ -94,7 +96,11 @@ function GiftCard({ gift, isSelected, onSelect }: GiftCardProps) {
               {gift.includesVoiceNote ? (
                 <Mic size={10} color="#ffffff" />
               ) : null}
-              <Text className="text-white text-[11px] font-semibold">
+              <Text
+                size="xs"
+                weight="semibold"
+                style={{ color: "#ffffff", fontSize: 11, lineHeight: 14 }}
+              >
                 +{gift.bondXp} XP
               </Text>
             </View>
@@ -108,12 +114,18 @@ function GiftCard({ gift, isSelected, onSelect }: GiftCardProps) {
 
           <View className="gap-0.5">
             <Text
-              className="text-white font-semibold text-[15px] leading-5"
+              size="sm"
+              weight="semibold"
+              style={{ color: "#ffffff", fontSize: 15, lineHeight: 20 }}
               numberOfLines={1}
             >
               {gift.name}
             </Text>
-            <Text className="text-white/80 text-xs font-medium">
+            <Text
+              size="xs"
+              weight="medium"
+              style={{ color: "rgba(255,255,255,0.82)" }}
+            >
               {gift.effectiveCredits} cr
             </Text>
           </View>
@@ -126,6 +138,7 @@ function GiftCard({ gift, isSelected, onSelect }: GiftCardProps) {
 export function GiftStoreSheet({
   isOpen,
   onClose,
+  companionAvatarUrl,
   credits,
   gifts,
   isSendingGift,
@@ -133,6 +146,7 @@ export function GiftStoreSheet({
   onBuyCredits,
 }: GiftStoreSheetProps) {
   const { t } = useTranslation();
+  const { showToast } = useAppToast();
   const { bottom } = useSafeAreaInsets();
   const backgroundColor = useThemeColor("background");
   const mutedColor = useThemeColor("muted");
@@ -141,7 +155,6 @@ export function GiftStoreSheet({
     gifts[0]?.id ?? "matcha-latte",
   );
   const [sendingGiftId, setSendingGiftId] = useState<string | null>(null);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const selectedGift =
     gifts.find((gift) => gift.id === selectedGiftId) ?? gifts[0];
@@ -151,9 +164,6 @@ export function GiftStoreSheet({
 
   const handleSelectGift = (id: string) => {
     setSelectedGiftId(id);
-    if (errorMessage) {
-      setErrorMessage(null);
-    }
   };
 
   const handleSendSelected = async () => {
@@ -164,19 +174,28 @@ export function GiftStoreSheet({
       return;
     }
 
-    setErrorMessage(null);
     setSendingGiftId(selectedGift.id);
     try {
       await onSendGift(selectedGift.id);
       onClose();
     } catch (error) {
       const msg =
-        error instanceof Error ? error.message : t("alerts.tryAgainMoment");
-      setErrorMessage(
-        msg.includes("[CONVEX") || msg.includes("Server Error")
-          ? t("alerts.tryAgainMoment")
-          : msg,
-      );
+        error instanceof Error ? error.message : t("toast.tryAgainCharacter");
+      const isCredits = msg.includes("Insufficient credits");
+      const cleanMessage = isCredits
+        ? t("toast.insufficientCreditsCharacter", {
+            count: selectedGift.effectiveCredits,
+          })
+        : msg.includes("[CONVEX") || msg.includes("Server Error")
+          ? t("toast.tryAgainCharacter")
+          : msg;
+      showToast({
+        message: cleanMessage,
+        avatarUrl: companionAvatarUrl,
+        tone: isCredits ? "warning" : "danger",
+        actionLabel: isCredits ? t("toast.topUpAction") : undefined,
+        onAction: isCredits ? onBuyCredits : undefined,
+      });
     } finally {
       setSendingGiftId(null);
     }
@@ -185,22 +204,9 @@ export function GiftStoreSheet({
   const renderFooter = ({ animatedFooterPosition }: BottomSheetFooterProps) => (
     <BottomSheetFooter animatedFooterPosition={animatedFooterPosition}>
       <View
-        className="px-5 pt-3 border-t border-border bg-overlay gap-2"
+        className="px-5 pt-3 border-t border-border bg-overlay"
         style={{ paddingBottom: Math.max(bottom, 16) }}
       >
-        {errorMessage ? (
-          <View className="flex-row items-center justify-between gap-2">
-            <Text className="text-danger text-xs flex-1" numberOfLines={2}>
-              {errorMessage}
-            </Text>
-            <Button size="sm" variant="secondary" onPress={onBuyCredits}>
-              <Button.Label className="text-foreground">
-                {t("credits.buyCredits")}
-              </Button.Label>
-            </Button>
-          </View>
-        ) : null}
-
         {selectedGift ? (
           <Button
             size="lg"

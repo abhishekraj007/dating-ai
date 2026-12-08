@@ -175,6 +175,10 @@ export interface CouplePhotoInviteData {
   pitch: string;
 }
 
+export interface CouplePhotoProcessingData {
+  type: "couple_photo_processing";
+}
+
 export type StructuredContent =
   | QuizQuestionData
   | QuizAnswerResultData
@@ -198,6 +202,7 @@ export type StructuredContent =
   | GameResultData
   | CouplePhotoData
   | CouplePhotoInviteData
+  | CouplePhotoProcessingData
   | { type: string; message?: string };
 
 // Shared props for AI bubble components

@@ -151,6 +151,7 @@ export default function ChatScreen() {
     unlockedCouplePhotoIds,
     isUploadingSelfie,
     isGeneratingPhoto,
+    isStartingScenario,
     unlockingCouplePhotoId,
     isPremium,
 
@@ -162,7 +163,6 @@ export default function ChatScreen() {
     handleStopResponse,
     handleOpenImageSheet,
     handleImageRequest,
-    handleStartQuiz,
     handleOpenTopicsSheet,
     handleOpenSuggestionsSheet,
     handleRefreshSuggestions,
@@ -383,6 +383,7 @@ export default function ChatScreen() {
               profile={profile}
               interactiveQuizQuestionId={interactiveQuizQuestionId}
               isSending={isSending}
+              isGeneratingCouplePhoto={isGeneratingPhoto}
               isFollowingLatest={isFollowingLatest}
               isResponseStreaming={isResponseStreaming}
               showTypingIndicator={showTypingIndicator}
@@ -438,6 +439,7 @@ export default function ChatScreen() {
               isResponseStreaming={isResponseStreaming}
               isSending={isSending}
               isRequestingImage={isRequestingImage}
+              isGeneratingCouplePhoto={isGeneratingPhoto}
               isRevealingThought={isRevealingThought}
               isRequestingVoiceNote={isRequestingVoiceNote}
               onOpenImageSheet={handleOpenImageSheet}
@@ -447,7 +449,6 @@ export default function ChatScreen() {
               onOpenGamesSheet={handleOpenGamesSheet}
               onOpenGiftsSheet={handleOpenGiftsSheet}
               onRequestVoiceNote={handleRequestVoiceNote}
-              onStartQuiz={handleStartQuiz}
               onOpenTopicsSheet={handleOpenTopicsSheet}
               onOpenSuggestionsSheet={handleOpenSuggestionsSheet}
             />
@@ -463,6 +464,7 @@ export default function ChatScreen() {
         onBuyCredits={handleOpenBuyCredits}
         isLoading={isRequestingImage}
         credits={credits}
+        companionAvatarUrl={profile?.avatarUrl}
       />
 
       {/* Message Actions Sheet */}
@@ -494,6 +496,7 @@ export default function ChatScreen() {
         isOpen={isMemoriesSheetOpen}
         onClose={() => setIsMemoriesSheetOpen(false)}
         companionName={profile?.name ?? t("chat.thisAi")}
+        companionAvatarUrl={profile?.avatarUrl}
         engagement={engagement}
         couplePhotos={couplePhotos}
         onOpenCouplePhotoSheet={() => {
@@ -516,6 +519,7 @@ export default function ChatScreen() {
         scenarios={storyScenarios}
         activeScenarioId={engagement?.activeScenario?.id}
         isPremium={isPremium}
+        isStartingScenario={isStartingScenario}
         onSelectScenario={handleStartScenario}
         onEndScenario={handleEndScenario}
       />
@@ -525,6 +529,7 @@ export default function ChatScreen() {
         isOpen={isMiniGamesSheetOpen}
         onClose={() => setIsMiniGamesSheetOpen(false)}
         companionName={profile?.name ?? t("chat.thisAi")}
+        companionAvatarUrl={profile?.avatarUrl}
         isPremium={isPremium}
         credits={credits}
         freeGamesRemainingToday={freeGamesRemainingToday}
@@ -548,6 +553,7 @@ export default function ChatScreen() {
         isOpen={isGiftStoreSheetOpen}
         onClose={() => setIsGiftStoreSheetOpen(false)}
         companionName={profile?.name ?? t("chat.thisAi")}
+        companionAvatarUrl={profile?.avatarUrl}
         isPremium={isPremium}
         credits={credits}
         gifts={giftCatalog}
@@ -568,6 +574,7 @@ export default function ChatScreen() {
         isOpen={isCouplePhotoSheetOpen}
         onClose={() => setIsCouplePhotoSheetOpen(false)}
         companionName={profile?.name ?? t("chat.thisAi")}
+        companionAvatarUrl={profile?.avatarUrl}
         hasSelfie={hasSelfie}
         selfieUrl={selfieUrl}
         isPremium={isPremium}

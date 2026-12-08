@@ -13,9 +13,7 @@ import {
   ArrowLeft,
   Check,
   Coins,
-  Crown,
   Flame,
-  Gamepad2,
   Heart,
   Lock,
   Search,
@@ -26,6 +24,7 @@ import {
 import { CustomBottomSheet } from "@/components/bottom-sheet";
 import { Text } from "@/components/ui/text";
 import type { MiniGameType } from "@/hooks/dating/useEngagement";
+import { useAppToast } from "@/hooks/use-app-toast";
 import { useTranslation } from "@/hooks/use-translation";
 
 export interface MiniGameCatalogEntry {
@@ -94,6 +93,7 @@ interface MiniGamesSheetProps {
   isOpen: boolean;
   onClose: () => void;
   companionName: string;
+  companionAvatarUrl?: string | null;
   isPremium: boolean;
   credits: number;
   freeGamesRemainingToday: number;
@@ -133,6 +133,7 @@ export function MiniGamesSheet({
   isOpen,
   onClose,
   companionName,
+  companionAvatarUrl,
   isPremium,
   credits,
   freeGamesRemainingToday,
@@ -145,25 +146,56 @@ export function MiniGamesSheet({
   onSubscribe,
 }: MiniGamesSheetProps) {
   const { t } = useTranslation();
+  const { showToast } = useAppToast();
   const foregroundColor = useThemeColor("foreground");
   const backgroundColor = useThemeColor("background");
   const mutedColor = useThemeColor("muted");
 
   const [activeGame, setActiveGame] = useState<ActiveGameState | null>(null);
+  const [startingGameId, setStartingGameId] = useState<MiniGameType | null>(
+    null,
+  );
+  const [drawingChoice, setDrawingChoice] = useState<"truth" | "dare" | null>(
+    null,
+  );
   const [isSubmittingResult, setIsSubmittingResult] = useState(false);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [needsCredits, setNeedsCredits] = useState(false);
 
   const resetAndClose = () => {
     setActiveGame(null);
-    setErrorMessage(null);
-    setNeedsCredits(false);
+    setStartingGameId(null);
+    setDrawingChoice(null);
     onClose();
   };
 
+  const showGameErrorToast = (error: unknown) => {
+    const raw =
+      error instanceof Error ? error.message : t("toast.tryAgainCharacter");
+    if (raw.includes("Premium required")) {
+      onSubscribe();
+      return;
+    }
+    if (raw.includes("Insufficient credits")) {
+      showToast({
+        message: t("toast.gameCreditsCharacter"),
+        avatarUrl: companionAvatarUrl,
+        tone: "warning",
+        actionLabel: t("toast.topUpAction"),
+        onAction: onBuyCredits,
+      });
+      return;
+    }
+    showToast({
+      message:
+        raw.includes("[CONVEX") || raw.includes("Server Error")
+          ? t("toast.tryAgainCharacter")
+          : raw,
+      avatarUrl: companionAvatarUrl,
+      tone: "danger",
+    });
+  };
+
   const handleLaunchGame = async (gameType: MiniGameType) => {
-    setErrorMessage(null);
-    setNeedsCredits(false);
+    if (startingGameId || isStartingGame) return;
 
     if (gameType === "truth_or_dare") {
       setActiveGame({
@@ -174,6 +206,7 @@ export function MiniGamesSheet({
       return;
     }
 
+    setStartingGameId(gameType);
     try {
       const payload = await onStartGame({ gameType });
       if (gameType === "would_you_rather") {
@@ -201,22 +234,16 @@ export function MiniGamesSheet({
         });
       }
     } catch (error) {
-      const msg = error instanceof Error ? error.message : t("alerts.tryAgainMoment");
-      if (msg.includes("Insufficient credits")) {
-        setNeedsCredits(true);
-        setErrorMessage(t("games.insufficientCredits"));
-      } else if (msg.includes("Premium required")) {
-        onSubscribe();
-      } else {
-        setErrorMessage(msg);
-      }
+      showGameErrorToast(error);
+    } finally {
+      setStartingGameId(null);
     }
   };
 
   const handleDrawTruthOrDare = async (choice: "truth" | "dare") => {
     if (activeGame?.gameType !== "truth_or_dare") return;
-    setErrorMessage(null);
-    setNeedsCredits(false);
+    if (drawingChoice || isStartingGame) return;
+    setDrawingChoice(choice);
     try {
       const payload = await onStartGame({
         gameType: "truth_or_dare",
@@ -228,15 +255,9 @@ export function MiniGamesSheet({
         data: payload.data as TruthOrDareData,
       });
     } catch (error) {
-      const msg = error instanceof Error ? error.message : t("alerts.tryAgainMoment");
-      if (msg.includes("Insufficient credits")) {
-        setNeedsCredits(true);
-        setErrorMessage(t("games.insufficientCredits"));
-      } else if (msg.includes("Premium required")) {
-        onSubscribe();
-      } else {
-        setErrorMessage(msg);
-      }
+      showGameErrorToast(error);
+    } finally {
+      setDrawingChoice(null);
     }
   };
 
@@ -253,40 +274,18 @@ export function MiniGamesSheet({
       await onCompleteGame(args);
       resetAndClose();
     } catch (error) {
-      setErrorMessage(
-        error instanceof Error ? error.message : t("alerts.tryAgainMoment"),
-      );
+      showGameErrorToast(error);
     } finally {
       setIsSubmittingResult(false);
     }
   };
 
+  const isBusyStarting = Boolean(startingGameId) || isStartingGame;
+
   const renderHub = () => (
     <>
-      {!isPremium ? (
-        <Card variant="secondary" className="rounded-2xl border border-border">
-          <Card.Body className="flex-row items-center justify-between gap-3">
-            <View className="flex-1 gap-0.5">
-              <Text className="text-foreground font-semibold text-sm">
-                {t("games.proBannerTitle")}
-              </Text>
-              <Text className="text-muted text-xs">
-                {freeGamesRemainingToday > 0
-                  ? t("games.freeLeftToday", { count: freeGamesRemainingToday })
-                  : t("games.proBannerSubtitle")}
-              </Text>
-            </View>
-            <Button size="sm" variant="secondary" onPress={onSubscribe}>
-              <Crown size={14} color={foregroundColor} />
-              <Button.Label className="text-foreground font-medium">
-                {t("streak.goPro")}
-              </Button.Label>
-            </Button>
-          </Card.Body>
-        </Card>
-      ) : null}
-
       {games.map((game) => {
+        const isStartingThis = startingGameId === game.id;
         return (
           <Card
             key={game.id}
@@ -329,10 +328,10 @@ export function MiniGamesSheet({
                 <Button
                   size="sm"
                   className="bg-foreground"
-                  isDisabled={isStartingGame}
+                  isDisabled={isBusyStarting}
                   onPress={() => void handleLaunchGame(game.id)}
                 >
-                  {isStartingGame ? (
+                  {isStartingThis ? (
                     <Spinner size="sm" color={backgroundColor} />
                   ) : null}
                   <Button.Label className="text-background font-semibold">
@@ -614,27 +613,27 @@ export function MiniGamesSheet({
             <Button
               className="flex-1"
               variant="secondary"
-              isDisabled={isStartingGame}
+              isDisabled={Boolean(drawingChoice) || isStartingGame}
               onPress={() => void handleDrawTruthOrDare("truth")}
             >
+              {drawingChoice === "truth" ? (
+                <Spinner size="sm" color={foregroundColor} />
+              ) : null}
               <Button.Label className="text-foreground">Truth</Button.Label>
             </Button>
             <Button
               className="flex-1 bg-foreground"
-              isDisabled={isStartingGame}
+              isDisabled={Boolean(drawingChoice) || isStartingGame}
               onPress={() => void handleDrawTruthOrDare("dare")}
             >
+              {drawingChoice === "dare" ? (
+                <Spinner size="sm" color={backgroundColor} />
+              ) : null}
               <Button.Label className="text-background font-semibold">
                 Dare
               </Button.Label>
             </Button>
           </View>
-
-          {isStartingGame ? (
-            <View className="py-4 items-center">
-              <Spinner size="md" />
-            </View>
-          ) : null}
 
           {state.data ? (
             <View className="bg-background rounded-xl p-3.5 border border-border gap-2.5">
@@ -779,6 +778,11 @@ export function MiniGamesSheet({
     );
   };
 
+  const activeGameTitle = activeGame
+    ? (games.find((game) => game.id === activeGame.gameType)?.title ??
+      t("games.sheetTitle"))
+    : t("games.sheetTitle");
+
   return (
     <CustomBottomSheet
       isOpen={isOpen}
@@ -786,72 +790,37 @@ export function MiniGamesSheet({
       snapPoints={["80%", "92%"]}
       scrollBehavior="scrollable"
     >
-      <View className="px-5 pt-5 pb-3 flex-row items-center justify-between gap-2">
+      <View className="px-5 pt-4 pb-2.5 flex-row items-center justify-between gap-2">
         <View className="flex-row items-center gap-2 flex-1">
           {activeGame ? (
             <Button
               size="sm"
               variant="secondary"
               isIconOnly
-              onPress={() => {
-                setActiveGame(null);
-                setErrorMessage(null);
-              }}
+              onPress={() => setActiveGame(null)}
             >
               <ArrowLeft size={16} color={foregroundColor} />
             </Button>
-          ) : (
-            <View className="w-8 h-8 rounded-full bg-foreground/10 items-center justify-center">
-              <Gamepad2 size={17} color={foregroundColor} />
-            </View>
-          )}
-          <View className="flex-1">
-            <BottomSheet.Title>{t("games.sheetTitle")}</BottomSheet.Title>
-            <Text className="text-muted text-xs mt-0.5">
-              {t("games.sheetSubtitle", { name: companionName })}
-            </Text>
-          </View>
+          ) : null}
+          <BottomSheet.Title className="flex-1" numberOfLines={1}>
+            {activeGameTitle}
+          </BottomSheet.Title>
         </View>
         <Chip size="sm" variant="secondary">
           <Coins size={12} color={mutedColor} />
-          <Chip.Label className="text-foreground">{credits}</Chip.Label>
+          <Chip.Label className="text-foreground">{credits} cr</Chip.Label>
         </Chip>
       </View>
 
       <BottomSheetScrollView
         contentContainerStyle={{
           paddingHorizontal: 20,
+          paddingTop: 4,
           paddingBottom: 32,
           gap: 12,
         }}
         showsVerticalScrollIndicator={false}
       >
-        {errorMessage ? (
-          <Card variant="secondary" className="rounded-2xl border border-danger/40">
-            <Card.Body className="gap-2.5">
-              <Text className="text-foreground text-sm font-medium">
-                {errorMessage}
-              </Text>
-              {needsCredits ? (
-                <View className="flex-row gap-2">
-                  <Button size="sm" variant="secondary" onPress={onBuyCredits}>
-                    <Coins size={14} color={foregroundColor} />
-                    <Button.Label className="text-foreground">
-                      {t("credits.buyCredits")}
-                    </Button.Label>
-                  </Button>
-                  <Button size="sm" variant="secondary" onPress={onSubscribe}>
-                    <Crown size={14} color={foregroundColor} />
-                    <Button.Label className="text-foreground">
-                      {t("streak.goPro")}
-                    </Button.Label>
-                  </Button>
-                </View>
-              ) : null}
-            </Card.Body>
-          </Card>
-        ) : null}
-
         {!activeGame ? renderHub() : null}
         {activeGame?.gameType === "would_you_rather"
           ? renderWouldYouRather(activeGame)

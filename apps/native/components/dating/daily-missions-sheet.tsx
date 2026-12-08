@@ -8,10 +8,11 @@ import {
   Spinner,
   useThemeColor,
 } from "heroui-native";
-import { Check, Crown, Gift, Target } from "lucide-react-native";
+import { Check, Crown, Gift } from "lucide-react-native";
 import { CustomBottomSheet } from "@/components/bottom-sheet";
 import { Text } from "@/components/ui/text";
 import { useDailyMissions } from "@/hooks/dating/useDailyMissions";
+import { useAppToast } from "@/hooks/use-app-toast";
 import { useTranslation } from "@/hooks/use-translation";
 
 interface DailyMissionsSheetProps {
@@ -26,7 +27,8 @@ export function DailyMissionsSheet({
   onSubscribe,
 }: DailyMissionsSheetProps) {
   const { t } = useTranslation();
-  const accentForeground = useThemeColor("accent-foreground");
+  const { showToast } = useAppToast();
+  const backgroundColor = useThemeColor("background");
   const foregroundColor = useThemeColor("foreground");
   const mutedColor = useThemeColor("muted");
   const {
@@ -40,11 +42,19 @@ export function DailyMissionsSheet({
     claimMission,
   } = useDailyMissions();
 
-  const handleClaim = async (missionId: string) => {
+  const handleClaim = async (missionId: string, rewardCredits: number) => {
     try {
       await claimMission(missionId);
+      showToast({
+        message: t("missions.claimedToast", { count: rewardCredits }),
+        tone: "success",
+      });
     } catch (error) {
       console.error("Failed to claim mission:", error);
+      showToast({
+        message: t("missions.claimFailed"),
+        tone: "danger",
+      });
     }
   };
 
@@ -55,18 +65,8 @@ export function DailyMissionsSheet({
       snapPoints={["76%", "88%"]}
       scrollBehavior="scrollable"
     >
-      <View className="px-5 pt-5 pb-3 flex-row items-center justify-between gap-2">
-        <View className="flex-row items-center gap-2.5 flex-1">
-          <View className="w-8 h-8 rounded-full bg-foreground/10 items-center justify-center">
-            <Target size={17} color={foregroundColor} />
-          </View>
-          <View className="flex-1">
-            <BottomSheet.Title>{t("missions.sheetTitle")}</BottomSheet.Title>
-            <Text className="text-muted text-xs mt-0.5">
-              {t("missions.sheetSubtitle")}
-            </Text>
-          </View>
-        </View>
+      <View className="px-5 pt-4 pb-2.5 flex-row items-center justify-between gap-2">
+        <BottomSheet.Title>{t("missions.sheetTitle")}</BottomSheet.Title>
       </View>
 
       <BottomSheetScrollView
@@ -118,15 +118,18 @@ export function DailyMissionsSheet({
                       ) : mission.completed ? (
                         <Button
                           size="sm"
+                          className="bg-foreground"
                           isDisabled={Boolean(claimingId)}
-                          onPress={() => void handleClaim(mission.id)}
+                          onPress={() =>
+                            void handleClaim(mission.id, mission.rewardCredits)
+                          }
                         >
                           {isClaimingThis ? (
-                            <Spinner size="sm" color={accentForeground} />
+                            <Spinner size="sm" color={backgroundColor} />
                           ) : (
-                            <Gift size={14} color={accentForeground} />
+                            <Gift size={14} color={backgroundColor} />
                           )}
-                          <Button.Label>
+                          <Button.Label className="text-background font-semibold">
                             {t("streak.claimButton", {
                               count: mission.rewardCredits,
                             })}
@@ -183,15 +186,18 @@ export function DailyMissionsSheet({
                 ) : allCompleted ? (
                   <Button
                     size="sm"
+                    className="bg-foreground"
                     isDisabled={Boolean(claimingId)}
-                    onPress={() => void handleClaim("all_complete")}
+                    onPress={() =>
+                      void handleClaim("all_complete", bonusCredits)
+                    }
                   >
                     {claimingId === "all_complete" ? (
-                      <Spinner size="sm" color={accentForeground} />
+                      <Spinner size="sm" color={backgroundColor} />
                     ) : (
-                      <Gift size={14} color={accentForeground} />
+                      <Gift size={14} color={backgroundColor} />
                     )}
-                    <Button.Label>
+                    <Button.Label className="text-background font-semibold">
                       {t("streak.claimButton", { count: bonusCredits })}
                     </Button.Label>
                   </Button>

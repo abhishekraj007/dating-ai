@@ -9,15 +9,12 @@ import { Image as ExpoImage } from "expo-image";
 import { Header } from "@/components";
 import { CachedAvatarImage } from "@/components/cached-avatar-image";
 import {
-  DailyMissionsSheet,
-  DailyStreakCard,
   GenderTabs,
   LevelBadge,
 } from "@/components/dating";
 import { parseStructuredContent } from "@/components/dating/bubbles/message-types";
 import { useCatalogCache, useConversations, useStartConversation } from "@/hooks/dating";
 import { useLikedProfiles } from "@/hooks/dating/useForYou";
-import { usePurchases } from "@/contexts/purchases-context";
 import { formatDistanceToNow } from "date-fns";
 import { useThemeColor } from "heroui-native";
 import type { Id } from "@dating-ai/backend";
@@ -30,13 +27,11 @@ export default function ChatsScreen() {
   const router = useRouter();
   const { t } = useTranslation();
   const [activeTab, setActiveTab] = useState<TabValue>("chats");
-  const [isMissionsOpen, setIsMissionsOpen] = useState(false);
   const { conversations, isLoading } = useConversations();
   useCatalogCache({ prefetch: true });
   const { profiles: likedProfiles, isLoading: isLoadingLikes } =
     useLikedProfiles();
   const { startConversation } = useStartConversation();
-  const { presentPaywall } = usePurchases();
   const mutedColor = useThemeColor("muted");
 
   // Filter liked profiles that don't have conversations yet (new matches)
@@ -307,10 +302,6 @@ export default function ChatsScreen() {
         edges={["top"]}
       >
         <Header title={t("tabs.chats")} showSettings={false} />
-        <DailyStreakCard
-          onSubscribe={() => void presentPaywall()}
-          onOpenMissions={() => setIsMissionsOpen(true)}
-        />
         {isLoading ? (
           renderSkeleton()
         ) : conversations.length === 0 && newMatches.length === 0 ? (
@@ -335,15 +326,6 @@ export default function ChatsScreen() {
           />
         )}
       </SafeAreaView>
-
-      <DailyMissionsSheet
-        isOpen={isMissionsOpen}
-        onClose={() => setIsMissionsOpen(false)}
-        onSubscribe={() => {
-          setIsMissionsOpen(false);
-          void presentPaywall();
-        }}
-      />
     </View>
   );
 }

@@ -33,6 +33,7 @@ import { ZoomableImage } from "@/components/zoomable-image";
 import { Text } from "@/components/ui/text";
 import { useCredits } from "@/hooks/dating/useCredits";
 import type { MemoryCategory } from "@/hooks/dating/useEngagement";
+import { useAppToast } from "@/hooks/use-app-toast";
 import { useTranslation } from "@/hooks/use-translation";
 
 type EngagementSnapshot = {
@@ -84,6 +85,7 @@ interface MemoriesSheetProps {
   isOpen: boolean;
   onClose: () => void;
   companionName: string;
+  companionAvatarUrl?: string | null;
   engagement: EngagementSnapshot | null | undefined;
   couplePhotos?: CoupleAlbumPhoto[];
   onOpenCouplePhotoSheet?: () => void;
@@ -102,6 +104,7 @@ const CATEGORY_LABELS: Record<MemoryCategory, string> = {
 
 function MemoriesSheetBody({
   companionName,
+  companionAvatarUrl,
   engagement,
   couplePhotos = [],
   onOpenCouplePhotoSheet,
@@ -111,6 +114,7 @@ function MemoriesSheetBody({
   onSubscribe,
 }: Omit<MemoriesSheetProps, "isOpen" | "onClose">) {
   const { t } = useTranslation();
+  const { showToast } = useAppToast();
   const { snapToIndex } = useBottomSheet();
   const mutedColor = useThemeColor("muted");
   const foregroundColor = useThemeColor("foreground");
@@ -124,8 +128,8 @@ function MemoriesSheetBody({
   const [selectedCategory, setSelectedCategory] =
     useState<MemoryCategory>("about_you");
   const [isAddingMemory, setIsAddingMemory] = useState(false);
+  const [deletingMemoryId, setDeletingMemoryId] = useState<string | null>(null);
   const [isGeneratingDiary, setIsGeneratingDiary] = useState(false);
-  const [errorText, setErrorText] = useState<string | null>(null);
 
   const isPremium = engagement?.isPremium ?? false;
   const hasTodayDiary = Boolean(
@@ -134,19 +138,46 @@ function MemoriesSheetBody({
     ),
   );
 
+  const handleDeleteMemory = async (memoryId: Id<"conversationMemories">) => {
+    if (deletingMemoryId) return;
+    setDeletingMemoryId(String(memoryId));
+    try {
+      await onDeleteMemory(memoryId);
+    } catch (error) {
+      const msg =
+        error instanceof Error ? error.message : t("toast.tryAgainCharacter");
+      showToast({
+        message:
+          msg.includes("[CONVEX") || msg.includes("Server Error")
+            ? t("toast.tryAgainCharacter")
+            : msg,
+        avatarUrl: companionAvatarUrl,
+        tone: "danger",
+      });
+    } finally {
+      setDeletingMemoryId(null);
+    }
+  };
+
   const handleAddMemory = async () => {
     const trimmed = newFact.trim();
     if (!trimmed || isAddingMemory) return;
-    setErrorText(null);
     setIsAddingMemory(true);
     try {
       await onAddMemory(trimmed, selectedCategory);
       setNewFact("");
       Keyboard.dismiss();
     } catch (error) {
-      setErrorText(
-        error instanceof Error ? error.message : t("alerts.tryAgainMoment"),
-      );
+      const msg =
+        error instanceof Error ? error.message : t("toast.memoryAddFailed");
+      showToast({
+        message:
+          msg.includes("[CONVEX") || msg.includes("Server Error")
+            ? t("toast.memoryAddFailed")
+            : msg,
+        avatarUrl: companionAvatarUrl,
+        tone: "danger",
+      });
     } finally {
       setIsAddingMemory(false);
     }
@@ -154,14 +185,20 @@ function MemoriesSheetBody({
 
   const handleGenerateDiary = async () => {
     if (isGeneratingDiary) return;
-    setErrorText(null);
     setIsGeneratingDiary(true);
     try {
       await onGenerateDiary();
     } catch (error) {
-      setErrorText(
-        error instanceof Error ? error.message : t("alerts.tryAgainMoment"),
-      );
+      const msg =
+        error instanceof Error ? error.message : t("toast.diaryFailed");
+      showToast({
+        message:
+          msg.includes("[CONVEX") || msg.includes("Server Error")
+            ? t("toast.diaryFailed")
+            : msg,
+        avatarUrl: companionAvatarUrl,
+        tone: "danger",
+      });
     } finally {
       setIsGeneratingDiary(false);
     }
@@ -190,20 +227,24 @@ function MemoriesSheetBody({
         <Tabs.List className="mb-3">
           <Tabs.Indicator />
           <Tabs.Trigger value="bond" className="flex-1">
-            <Tabs.Label>{t("engagement.tabBond")}</Tabs.Label>
+            <Tabs.Label className="text-xs" numberOfLines={1}>
+              {t("engagement.tabBond")}
+            </Tabs.Label>
           </Tabs.Trigger>
           <Tabs.Trigger value="memories" className="flex-1">
-            <Tabs.Label numberOfLines={1}>
-              {t("engagement.tabMemories", {
-                count: engagement?.memories.length ?? 0,
-              })}
+            <Tabs.Label className="text-xs" numberOfLines={1}>
+              {t("engagement.tabMemoriesShort")}
             </Tabs.Label>
           </Tabs.Trigger>
           <Tabs.Trigger value="album" className="flex-1">
-            <Tabs.Label>{t("couplePhoto.albumTab")}</Tabs.Label>
+            <Tabs.Label className="text-xs" numberOfLines={1}>
+              {t("couplePhoto.albumTab")}
+            </Tabs.Label>
           </Tabs.Trigger>
           <Tabs.Trigger value="diary" className="flex-1">
-            <Tabs.Label>{t("engagement.tabDiary")}</Tabs.Label>
+            <Tabs.Label className="text-xs" numberOfLines={1}>
+              {t("engagement.tabDiary")}
+            </Tabs.Label>
           </Tabs.Trigger>
         </Tabs.List>
 
@@ -317,7 +358,7 @@ function MemoriesSheetBody({
                       <View className="flex-row flex-wrap gap-1.5">
                         {engagement.gifts!.slice(0, 6).map((gift) => (
                           <Chip key={gift._id} size="sm" variant="secondary">
-                            <Chip.Label>
+                            <Chip.Label className="text-foreground">
                               {gift.giftName} (+{gift.bondXp} XP)
                             </Chip.Label>
                           </Chip>
@@ -397,20 +438,17 @@ function MemoriesSheetBody({
                       <Button
                         size="sm"
                         isIconOnly
+                        className="bg-foreground"
                         onPress={handleAddMemory}
                         isDisabled={isAddingMemory || !newFact.trim()}
                       >
                         {isAddingMemory ? (
-                          <Spinner size="sm" />
+                          <Spinner size="sm" color={backgroundColor} />
                         ) : (
-                          <Plus size={16} color="white" />
+                          <Plus size={16} color={backgroundColor} />
                         )}
                       </Button>
                     </View>
-
-                    {errorText ? (
-                      <Text className="text-red-500 text-xs">{errorText}</Text>
-                    ) : null}
                   </Card.Body>
                 </Card>
 
@@ -448,9 +486,14 @@ function MemoriesSheetBody({
                           size="sm"
                           variant="ghost"
                           isIconOnly
-                          onPress={() => void onDeleteMemory(memory._id)}
+                          isDisabled={Boolean(deletingMemoryId)}
+                          onPress={() => void handleDeleteMemory(memory._id)}
                         >
-                          <Trash2 size={16} color={mutedColor} />
+                          {deletingMemoryId === String(memory._id) ? (
+                            <Spinner size="sm" color={mutedColor} />
+                          ) : (
+                            <Trash2 size={16} color={mutedColor} />
+                          )}
                         </Button>
                       </Card.Body>
                     </Card>

@@ -407,6 +407,9 @@
     "titleWithName": "{{name}}との会話を続けよう",
     "subtitleWithName": "{{name}}が返事を待っています。チャットを続けるにはクレジットをチャージしましょう。"
   },
+  "credits": {
+    "buyCredits": "クレジットを購入"
+  },
   "quiz": {
     "started": "クイズ開始",
     "letsPlay": "クイズで遊びましょう！",

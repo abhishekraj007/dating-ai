@@ -8,7 +8,7 @@ import {
   BottomSheetScrollView,
   type BottomSheetFooterProps,
 } from "@gorhom/bottom-sheet";
-import { BottomSheet, Button, useThemeColor } from "heroui-native";
+import { BottomSheet, Button, Spinner, useThemeColor } from "heroui-native";
 import { Check, Lock, X } from "lucide-react-native";
 import { CustomBottomSheet } from "@/components/bottom-sheet";
 import { Text } from "@/components/ui/text";
@@ -32,6 +32,7 @@ interface StoryScenariosSheetProps {
   scenarios: ReadonlyArray<StoryScenarioItem>;
   activeScenarioId?: string | null;
   isPremium: boolean;
+  isStartingScenario?: boolean;
   onSelectScenario: (scenarioId: string) => void;
   onEndScenario: () => void;
 }
@@ -91,7 +92,11 @@ function StoryScenarioCard({
           <View className="flex-row items-center justify-between gap-1">
             {isActive ? (
               <View className="rounded-full bg-white/90 px-2 py-0.5">
-                <Text className="text-black text-[10px] font-semibold">
+                <Text
+                  size="xs"
+                  weight="semibold"
+                  style={{ color: "#000000", fontSize: 10, lineHeight: 14 }}
+                >
                   {t("story.activeBadge")}
                 </Text>
               </View>
@@ -111,7 +116,9 @@ function StoryScenarioCard({
           </View>
 
           <Text
-            className="text-white font-semibold text-[15px] leading-5"
+            size="sm"
+            weight="semibold"
+            style={{ color: "#ffffff", fontSize: 15, lineHeight: 20 }}
             numberOfLines={2}
           >
             {scenario.title}
@@ -128,11 +135,13 @@ export function StoryScenariosSheet({
   scenarios,
   activeScenarioId,
   isPremium,
+  isStartingScenario = false,
   onSelectScenario,
   onEndScenario,
 }: StoryScenariosSheetProps) {
   const { t } = useTranslation();
   const { bottom } = useSafeAreaInsets();
+  const backgroundColor = useThemeColor("background");
   const mutedColor = useThemeColor("muted");
 
   const [selectedScenarioId, setSelectedScenarioId] = useState(
@@ -169,8 +178,12 @@ export function StoryScenariosSheet({
           <Button
             size="lg"
             className="bg-foreground rounded-full"
+            isDisabled={isStartingScenario}
             onPress={() => onSelectScenario(selectedScenario.id)}
           >
+            {isStartingScenario ? (
+              <Spinner size="sm" color={backgroundColor} />
+            ) : null}
             <Button.Label className="text-background font-semibold">
               {isSelectedLocked
                 ? t("story.unlockWithPro")
@@ -196,8 +209,17 @@ export function StoryScenariosSheet({
         <View className="px-5 pt-4 pb-2.5 flex-row items-center justify-between gap-2">
           <BottomSheet.Title>{t("story.sheetTitle")}</BottomSheet.Title>
           {activeScenarioId ? (
-            <Button size="sm" variant="secondary" onPress={onEndScenario}>
-              <X size={14} color={mutedColor} />
+            <Button
+              size="sm"
+              variant="secondary"
+              isDisabled={isStartingScenario}
+              onPress={onEndScenario}
+            >
+              {isStartingScenario ? (
+                <Spinner size="sm" color={mutedColor} />
+              ) : (
+                <X size={14} color={mutedColor} />
+              )}
               <Button.Label className="text-foreground">
                 {t("story.endScene")}
               </Button.Label>

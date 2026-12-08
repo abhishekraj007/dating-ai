@@ -1118,18 +1118,8 @@ export const requestVoiceNote = action({
     }
 
     const isPremium = Boolean(context.userProfile?.isPremium);
-    const usedFreeVoice = context.userProfile?.freeVoiceNotesUsed ?? 0;
-    const credits = context.userProfile?.credits ?? 0;
-
-    let chargeMode: "premium" | "free_trial" | "credits";
-    if (isPremium) {
-      chargeMode = "premium";
-    } else if (usedFreeVoice < 1) {
-      chargeMode = "free_trial";
-    } else if (credits >= CREDITS_PRICING.VOICE_NOTE_COST) {
-      chargeMode = "credits";
-    } else {
-      throw new Error("Insufficient credits");
+    if (!isPremium) {
+      throw new Error("Premium required");
     }
 
     const trimmedSource = sourceText?.trim();
@@ -1169,7 +1159,7 @@ export const requestVoiceNote = action({
         audioKey,
         transcript,
         durationSec: synthesized.durationSec,
-        chargeMode,
+        chargeMode: "premium",
       },
     );
 

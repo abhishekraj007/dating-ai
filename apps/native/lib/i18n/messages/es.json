@@ -407,6 +407,9 @@
     "titleWithName": "Sigue hablando con {{name}}",
     "subtitleWithName": "{{name}} está esperando tu respuesta. Recarga créditos para seguir chateando."
   },
+  "credits": {
+    "buyCredits": "Comprar créditos"
+  },
   "quiz": {
     "started": "Quiz iniciado",
     "letsPlay": "¡Juguemos un quiz!",
