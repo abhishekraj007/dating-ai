@@ -1,13 +1,23 @@
 import { useState } from "react";
-import { Alert } from "react-native";
 import * as ImagePicker from "expo-image-picker";
 import { api } from "@dating-ai/backend";
 import type { Id } from "@dating-ai/backend/convex/_generated/dataModel";
 import { useAction, useMutation } from "convex/react";
 import { useQuery } from "convex-helpers/react/cache";
+import { useAppToast } from "@/hooks/use-app-toast";
+import { useTranslation } from "@/hooks/use-translation";
 import { useCatalogCache } from "./useCatalogCache";
 
-export function useCouplePhotos(conversationId: string | undefined) {
+interface UseCouplePhotosOptions {
+  companionAvatarUrl?: string | null;
+}
+
+export function useCouplePhotos(
+  conversationId: string | undefined,
+  hookOptions?: UseCouplePhotosOptions,
+) {
+  const { t } = useTranslation();
+  const { showToast } = useAppToast();
   const { catalog: cachedCatalog } = useCatalogCache({ prefetch: true });
   const status = useQuery(
     api.features.ai.couplePhotos.getCouplePhotoStatus,
@@ -47,12 +57,14 @@ export function useCouplePhotos(conversationId: string | undefined) {
 
     if (!permission.granted) {
       options?.onPickerDismissed?.();
-      Alert.alert(
-        "Permission required",
-        source === "camera"
-          ? "Allow camera access in Settings to take a selfie."
-          : "Allow photo library access in Settings to pick a selfie.",
-      );
+      showToast({
+        message:
+          source === "camera"
+            ? t("toast.cameraPermission")
+            : t("toast.libraryPermission"),
+        avatarUrl: hookOptions?.companionAvatarUrl,
+        tone: "warning",
+      });
       return false;
     }
 

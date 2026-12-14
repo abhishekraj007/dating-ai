@@ -9,9 +9,13 @@ import type { Id } from "@dating-ai/backend/convex/_generated/dataModel";
 import { Text } from "@/components/ui/text";
 import { ZoomableImage } from "@/components/zoomable-image";
 import { useTranslation } from "@/hooks/use-translation";
-import type { CouplePhotoData } from "./message-types";
+import { AIBubbleWrapper } from "./AIBubbleWrapper";
+import { MediaPlaceholder } from "./MediaPlaceholder";
+import type { AIBubbleProps, CouplePhotoData } from "./message-types";
 
-interface CouplePhotoBubbleProps {
+const COUPLE_PHOTO_SIZE = { width: 240, height: 320 };
+
+interface CouplePhotoBubbleProps extends AIBubbleProps {
   data: CouplePhotoData;
   companionName?: string;
   isUnlockedInAlbum?: boolean;
@@ -19,8 +23,39 @@ interface CouplePhotoBubbleProps {
   onUnlockPhoto?: (photoId: Id<"couplePhotos">) => void;
 }
 
+export function CouplePhotoProcessingBubble({
+  avatarUrl,
+  profileName,
+  time,
+}: AIBubbleProps) {
+  const { t } = useTranslation();
+
+  return (
+    <AIBubbleWrapper
+      avatarUrl={avatarUrl}
+      profileName={profileName}
+      time={time}
+      maxWidth="max-w-[78%]"
+    >
+      <View
+        className="bg-surface rounded-2xl rounded-tl-sm overflow-hidden border border-border"
+        style={COUPLE_PHOTO_SIZE}
+      >
+        <MediaPlaceholder
+          {...COUPLE_PHOTO_SIZE}
+          showSpinner
+          label={t("couplePhoto.generatingBubbleLabel")}
+        />
+      </View>
+    </AIBubbleWrapper>
+  );
+}
+
 export function CouplePhotoBubble({
   data,
+  avatarUrl,
+  profileName,
+  time,
   isUnlockedInAlbum,
   isUnlocking = false,
   onUnlockPhoto,
@@ -38,10 +73,15 @@ export function CouplePhotoBubble({
     Boolean(data.isLocked) && !isUnlockedInAlbum && !locallyUnlocked;
 
   return (
-    <View className="items-center px-6 my-3">
+    <AIBubbleWrapper
+      avatarUrl={avatarUrl}
+      profileName={profileName}
+      time={time}
+      maxWidth="max-w-[78%]"
+    >
       <View
-        className="w-[256px] rounded-2xl overflow-hidden bg-surface border border-border"
-        style={{ aspectRatio: 3 / 4 }}
+        className="bg-surface rounded-2xl rounded-tl-sm overflow-hidden border border-border"
+        style={COUPLE_PHOTO_SIZE}
       >
         {!imageUrl ? (
           <View className="flex-1 items-center justify-center">
@@ -60,7 +100,12 @@ export function CouplePhotoBubble({
               <View className="w-11 h-11 rounded-full bg-white/15 items-center justify-center">
                 <Lock size={20} color="#ffffff" />
               </View>
-              <Text className="text-white font-semibold text-sm text-center">
+              <Text
+                size="sm"
+                weight="semibold"
+                style={{ color: "#ffffff" }}
+                className="text-center"
+              >
                 {t("couplePhoto.surpriseLocked")}
               </Text>
               {onUnlockPhoto ? (
@@ -86,13 +131,13 @@ export function CouplePhotoBubble({
         ) : (
           <ZoomableImage
             source={{ uri: imageUrl }}
-            containerStyle={{ width: "100%", aspectRatio: 3 / 4 }}
-            style={{ width: 256, height: 341, borderRadius: 16 }}
+            containerStyle={COUPLE_PHOTO_SIZE}
+            style={COUPLE_PHOTO_SIZE}
             contentFit="cover"
             allowDownload
           />
         )}
       </View>
-    </View>
+    </AIBubbleWrapper>
   );
 }

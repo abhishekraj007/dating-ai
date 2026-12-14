@@ -15,6 +15,7 @@ import {
   AccountSectionCard,
 } from "@/components/account";
 import { LanguageSheet } from "@/components/language/language-sheet";
+import { DailyMissionsSheet, DailyStreakCard } from "@/components/dating";
 import { authClient } from "@/lib/betterAuth/client";
 import { usePurchases } from "@/contexts/purchases-context";
 import { useAccountSections } from "@/hooks/use-account-sections";
@@ -36,6 +37,7 @@ export default function AccountScreen() {
   const [isChatLanguageOpen, setIsChatLanguageOpen] = useState(false);
   const [isAccountActionsOpen, setIsAccountActionsOpen] = useState(false);
   const [isAboutOpen, setIsAboutOpen] = useState(false);
+  const [isMissionsOpen, setIsMissionsOpen] = useState(false);
   const [isSigningOut, setIsSigningOut] = useState(false);
   const { isDeletingUser, deleteAccount } = useDeleteAccount();
   const { sections } = useAccountSections({
@@ -122,6 +124,13 @@ export default function AccountScreen() {
               onLogin={() => router.push("/(root)/(auth)")}
             />
           )}
+
+          {isAuthenticated ? (
+            <DailyStreakCard
+              onSubscribe={() => void presentPaywall()}
+              onOpenMissions={() => setIsMissionsOpen(true)}
+            />
+          ) : null}
 
           {sections.map((section) => (
             <AccountSectionCard
@@ -221,6 +230,14 @@ export default function AccountScreen() {
           variant="chat"
           isOpen={isChatLanguageOpen}
           onOpenChange={setIsChatLanguageOpen}
+        />
+        <DailyMissionsSheet
+          isOpen={isMissionsOpen}
+          onClose={() => setIsMissionsOpen(false)}
+          onSubscribe={() => {
+            setIsMissionsOpen(false);
+            void presentPaywall();
+          }}
         />
 
         {isAuthenticated ? (

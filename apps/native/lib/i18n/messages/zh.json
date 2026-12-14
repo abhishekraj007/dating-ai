@@ -407,6 +407,9 @@
     "titleWithName": "继续和 {{name}} 聊下去",
     "subtitleWithName": "{{name}} 正在等你回复。充值积分，继续聊天。"
   },
+  "credits": {
+    "buyCredits": "购买积分"
+  },
   "quiz": {
     "started": "问答已开始",
     "letsPlay": "来玩问答吧！",

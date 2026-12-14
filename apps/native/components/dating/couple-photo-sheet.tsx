@@ -27,6 +27,7 @@ import {
 } from "lucide-react-native";
 import { CustomBottomSheet } from "@/components/bottom-sheet";
 import { Text } from "@/components/ui/text";
+import { useAppToast } from "@/hooks/use-app-toast";
 import { useTranslation } from "@/hooks/use-translation";
 import { COUPLE_SCENE_IMAGES } from "./couple-scene-images";
 
@@ -45,6 +46,7 @@ interface CouplePhotoSheetProps {
   isOpen: boolean;
   onClose: () => void;
   companionName: string;
+  companionAvatarUrl?: string | null;
   hasSelfie: boolean;
   selfieUrl: string | null;
   isPremium: boolean;
@@ -128,7 +130,9 @@ function CoupleSceneCard({
           </View>
 
           <Text
-            className="text-white font-semibold text-[15px] leading-5"
+            size="sm"
+            weight="semibold"
+            style={{ color: "#ffffff", fontSize: 15, lineHeight: 20 }}
             numberOfLines={2}
           >
             {scene.title}
@@ -322,6 +326,7 @@ function CouplePhotoSheetBody({
 export function CouplePhotoSheet({
   isOpen,
   onClose,
+  companionAvatarUrl,
   hasSelfie,
   selfieUrl,
   isPremium,
@@ -338,6 +343,7 @@ export function CouplePhotoSheet({
   onSubscribe,
 }: CouplePhotoSheetProps) {
   const { t } = useTranslation();
+  const { showToast } = useAppToast();
   const { bottom } = useSafeAreaInsets();
   const backgroundColor = useThemeColor("background");
 
@@ -351,8 +357,6 @@ export function CouplePhotoSheet({
     }
   }, [initialSceneId, isOpen]);
   const [customScene, setCustomScene] = useState("");
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [needsCredits, setNeedsCredits] = useState(false);
 
   const selectedScene =
     scenes.find((scene) => scene.id === selectedSceneId) ?? scenes[0];
@@ -362,20 +366,50 @@ export function CouplePhotoSheet({
 
   const handleSelectScene = (id: string) => {
     setSelectedSceneId(id);
-    if (errorMessage) {
-      setErrorMessage(null);
-      setNeedsCredits(false);
+  };
+
+  const handlePickSelfie = async (
+    source: "library" | "camera",
+  ): Promise<boolean> => {
+    try {
+      return await onPickSelfie(source);
+    } catch (error) {
+      const msg =
+        error instanceof Error ? error.message : t("toast.selfieUploadFailed");
+      showToast({
+        message:
+          msg.includes("[CONVEX") || msg.includes("Server Error")
+            ? t("toast.selfieUploadFailed")
+            : msg,
+        avatarUrl: companionAvatarUrl,
+        tone: "danger",
+      });
+      return false;
     }
   };
 
-  const handleGenerate = async () => {
+  const handleDeleteSelfie = async () => {
+    try {
+      await onDeleteSelfie();
+    } catch {
+      showToast({
+        message: t("toast.tryAgainCharacter"),
+        avatarUrl: companionAvatarUrl,
+        tone: "danger",
+      });
+    }
+  };
+
+  const handleGenerate = () => {
     if (isGeneratingPhoto) return;
     Keyboard.dismiss();
-    setErrorMessage(null);
-    setNeedsCredits(false);
 
     if (!hasSelfie) {
-      setErrorMessage(t("couplePhoto.uploadFirstError"));
+      showToast({
+        message: t("couplePhoto.uploadFirstError"),
+        avatarUrl: companionAvatarUrl,
+        tone: "warning",
+      });
       return;
     }
 
@@ -385,64 +419,36 @@ export function CouplePhotoSheet({
     }
 
     if (!isFree && credits < effectiveCost) {
-      setNeedsCredits(true);
-      setErrorMessage(
-        t("couplePhoto.insufficientCredits", { count: effectiveCost }),
-      );
+      showToast({
+        message: t("couplePhoto.insufficientCredits", { count: effectiveCost }),
+        avatarUrl: companionAvatarUrl,
+        tone: "warning",
+        actionLabel: t("toast.topUpAction"),
+        onAction: onBuyCredits,
+      });
       return;
     }
 
-    try {
-      await onGeneratePhoto({
-        sceneId: activeSceneId,
-        customScene: customScene.trim() || undefined,
-      });
-      setCustomScene("");
-      onClose();
-    } catch (error) {
-      const msg =
-        error instanceof Error ? error.message : t("alerts.tryAgainMoment");
-      if (msg.includes("Insufficient credits")) {
-        setNeedsCredits(true);
-        setErrorMessage(
-          t("couplePhoto.insufficientCredits", { count: effectiveCost }),
-        );
-      } else if (msg.includes("Premium required")) {
-        onSubscribe();
-      } else if (msg.includes("[CONVEX") || msg.includes("Server Error")) {
-        setErrorMessage(t("alerts.tryAgainMoment"));
-      } else {
-        setErrorMessage(msg);
-      }
-    }
+    const customNote = customScene.trim() || undefined;
+    setCustomScene("");
+    onClose();
+    void onGeneratePhoto({
+      sceneId: activeSceneId,
+      customScene: customNote,
+    });
   };
 
   const renderFooter = ({ animatedFooterPosition }: BottomSheetFooterProps) => (
     <BottomSheetFooter animatedFooterPosition={animatedFooterPosition}>
       <View
-        className="px-5 pt-3 border-t border-border bg-overlay gap-2"
+        className="px-5 pt-3 border-t border-border bg-overlay"
         style={{ paddingBottom: Math.max(bottom, 16) }}
       >
-        {errorMessage ? (
-          <View className="flex-row items-center justify-between gap-2">
-            <Text className="text-danger text-xs flex-1" numberOfLines={2}>
-              {errorMessage}
-            </Text>
-            {needsCredits ? (
-              <Button size="sm" variant="secondary" onPress={onBuyCredits}>
-                <Button.Label className="text-foreground">
-                  {t("account.profile.buyCredits")}
-                </Button.Label>
-              </Button>
-            ) : null}
-          </View>
-        ) : null}
-
         <Button
           size="lg"
           className="bg-foreground rounded-full"
           isDisabled={isGeneratingPhoto || isUploadingSelfie}
-          onPress={() => void handleGenerate()}
+          onPress={handleGenerate}
         >
           {isGeneratingPhoto ? (
             <Spinner size="sm" color={backgroundColor} />
@@ -481,8 +487,8 @@ export function CouplePhotoSheet({
         customScene={customScene}
         onChangeCustomScene={setCustomScene}
         isUploadingSelfie={isUploadingSelfie}
-        onPickSelfie={onPickSelfie}
-        onDeleteSelfie={onDeleteSelfie}
+        onPickSelfie={handlePickSelfie}
+        onDeleteSelfie={handleDeleteSelfie}
       />
     </CustomBottomSheet>
   );

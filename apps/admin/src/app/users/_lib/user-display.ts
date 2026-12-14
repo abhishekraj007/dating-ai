@@ -45,3 +45,33 @@ export function getPremiumGrantLabel(user: AdminUser) {
 
   return null;
 }
+
+export type ClientPlatform = "ios" | "android" | "web";
+
+const regionDisplayNames =
+  typeof Intl !== "undefined" && typeof Intl.DisplayNames === "function"
+    ? new Intl.DisplayNames(["en"], { type: "region" })
+    : null;
+
+export function getUserPlatform(user: AdminUser): ClientPlatform | undefined {
+  return user.signupPlatform ?? user.lastPlatform;
+}
+
+export function formatPlatformLabel(platform?: ClientPlatform) {
+  if (platform === "ios") return "iOS";
+  if (platform === "android") return "Android";
+  if (platform === "web") return "Web";
+  return "Unknown";
+}
+
+export function formatCountryName(countryCode?: string) {
+  if (!countryCode) return null;
+  const code = countryCode.trim().toUpperCase();
+  if (!code) return null;
+
+  try {
+    return regionDisplayNames?.of(code) ?? code;
+  } catch {
+    return code;
+  }
+}

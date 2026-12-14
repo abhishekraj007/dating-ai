@@ -42,3 +42,4 @@ export { MiniGamesSheet } from "./mini-games-sheet";
 export { GiftStoreSheet } from "./gift-store-sheet";
 export { DailyMissionsSheet } from "./daily-missions-sheet";
 export { CouplePhotoSheet } from "./couple-photo-sheet";
+export { ProfileDetailSkeleton } from "./profile-detail-skeleton";

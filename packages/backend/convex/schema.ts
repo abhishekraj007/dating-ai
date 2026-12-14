@@ -41,6 +41,15 @@ export default defineSchema({
     userSelfieUpdatedAt: v.optional(v.number()),
     freeCouplePhotosUsed: v.optional(v.number()),
     proWeeklyCouplePhotoWeek: v.optional(v.string()),
+    // Client origin telemetry (populated silently on native/web launch)
+    signupPlatform: v.optional(
+      v.union(v.literal("ios"), v.literal("android"), v.literal("web")),
+    ),
+    lastPlatform: v.optional(
+      v.union(v.literal("ios"), v.literal("android"), v.literal("web")),
+    ),
+    countryCode: v.optional(v.string()),
+    timezone: v.optional(v.string()),
   })
     .index("by_auth_user_id", ["authUserId"])
     .index("by_email", ["email"])

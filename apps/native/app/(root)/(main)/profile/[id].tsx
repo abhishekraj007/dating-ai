@@ -8,7 +8,7 @@ import {
 import { ZoomableImage } from "@/components/zoomable-image";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Link, useLocalSearchParams, useRouter } from "expo-router";
-import { Button, Skeleton, colorKit, useThemeColor } from "heroui-native";
+import { Button, colorKit, useThemeColor } from "heroui-native";
 import { X } from "lucide-react-native";
 import {
   useAIProfile,
@@ -23,6 +23,7 @@ import {
   DetailParallaxScroll,
   getDetailParallaxHeaderHeight,
   ProfileChatButton,
+  ProfileDetailSkeleton,
 } from "@/components/dating";
 import { useState, useCallback } from "react";
 import { Text } from "@/components";
@@ -91,56 +92,12 @@ export default function ProfileDetailScreen() {
 
   if (isLoading) {
     return (
-      <View className="flex-1 bg-background">
-        <StatusBar barStyle="light-content" />
-        <View
-          style={{
-            position: "absolute",
-            top: insets.top + 16,
-            left: 16,
-            zIndex: 10,
-          }}
-        >
-          <Button
-            variant="secondary"
-            size="sm"
-            isIconOnly
-            style={{ backgroundColor: "rgba(0,0,0,0.5)" }}
-            onPress={() => router.back()}
-            className="rounded-full"
-          >
-            <X size={20} color="#fff" />
-          </Button>
-        </View>
-
-        <View style={{ height: headerHeight }}>
-          <Skeleton
-            style={{ width: "100%", height: "100%" }}
-            className="rounded-none"
-          />
-        </View>
-
-        <View className="z-50 -mt-24 gap-6 overflow-hidden px-4">
-          <View className="gap-2">
-            <Skeleton className="h-7 w-40 rounded-lg" />
-            <Skeleton className="h-4 w-48 rounded-lg" />
-          </View>
-          <View>
-            <Skeleton className="mb-2 h-4 w-24 rounded-lg" />
-            <Skeleton className="mb-1.5 h-4 w-full rounded-lg" />
-            <Skeleton className="mb-1.5 h-4 w-full rounded-lg" />
-            <Skeleton className="h-4 w-3/4 rounded-lg" />
-          </View>
-          <View>
-            <Skeleton className="mb-2 h-4 w-28 rounded-lg" />
-            <View className="flex-row flex-wrap gap-2">
-              <Skeleton className="h-7 w-20 rounded-full" />
-              <Skeleton className="h-7 w-24 rounded-full" />
-              <Skeleton className="h-7 w-16 rounded-full" />
-            </View>
-          </View>
-        </View>
-      </View>
+      <ProfileDetailSkeleton
+        headerHeight={headerHeight}
+        photoWidth={photoWidth}
+        bottomBarPadding={bottomBarPadding}
+        onBack={() => router.back()}
+      />
     );
   }
 

@@ -36,6 +36,10 @@ export function useAdminUsers() {
         }
       : "skip",
   );
+  const stats = useQuery(
+    api.user.adminUserStats,
+    canQueryUsers ? {} : "skip",
+  );
 
   useEffect(() => {
     if (result !== undefined) {
@@ -80,15 +84,23 @@ export function useAdminUsers() {
     };
   }, [canLoadMoreUsers]);
 
-  const premiumCount = users.filter((user) => user.isPremium).length;
-  const adminCount = users.filter((user) => user.isAdmin).length;
+  const isStatsLoading = canQueryUsers && stats === undefined;
+  const isSearching = Boolean(debouncedSearch);
+  const totalUsers = stats?.totalUsers;
+  const premiumCount =
+    stats?.premiumUsers ?? users.filter((user) => user.isPremium).length;
+  const adminCount =
+    stats?.adminUsers ?? users.filter((user) => user.isAdmin).length;
 
   return {
     searchQuery,
     setSearchQuery,
     users,
+    totalUsers,
     isAuthGateLoading,
     isUsersLoading,
+    isStatsLoading,
+    isSearching,
     isLoadingMoreUsers,
     canLoadMoreUsers,
     loadMoreRef,

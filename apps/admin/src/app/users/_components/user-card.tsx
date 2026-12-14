@@ -1,20 +1,25 @@
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Card, CardContent } from "@/components/ui/card";
 import {
+  formatCountryName,
   formatCredits,
   formatJoinedDate,
   getUserDisplayName,
   getUserInitial,
+  getUserPlatform,
   type AdminUser,
 } from "../_lib/user-display";
 import {
   OnboardingBadge,
+  PlatformBadge,
   PremiumBadge,
   RoleBadge,
 } from "./user-status-badges";
 
 export function UserCard({ user }: { user: AdminUser }) {
   const displayName = getUserDisplayName(user);
+  const platform = getUserPlatform(user);
+  const countryName = formatCountryName(user.countryCode);
 
   return (
     <Card size="sm" className="bg-card/60">
@@ -47,6 +52,18 @@ export function UserCard({ user }: { user: AdminUser }) {
             <dt className="text-xs text-muted-foreground">Joined</dt>
             <dd className="mt-0.5 font-medium">
               {formatJoinedDate(user._creationTime)}
+            </dd>
+          </div>
+          <div className="space-y-1">
+            <dt className="text-xs text-muted-foreground">Platform</dt>
+            <dd>
+              <PlatformBadge platform={platform} />
+            </dd>
+          </div>
+          <div className="space-y-1">
+            <dt className="text-xs text-muted-foreground">Location</dt>
+            <dd className="truncate font-medium">
+              {countryName ?? user.timezone ?? "—"}
             </dd>
           </div>
           <div className="space-y-1">

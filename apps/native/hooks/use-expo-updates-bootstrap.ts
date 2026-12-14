@@ -1,13 +1,9 @@
 import { useEffect, useRef } from "react";
-import { Alert, AppState, type AppStateStatus } from "react-native";
+import { AppState, type AppStateStatus } from "react-native";
 import * as Updates from "expo-updates";
-import i18n from "@/lib/i18n";
-
-interface UseExpoUpdatesBootstrapOptions {
-  testMode?: boolean;
-}
 
 const RATE_LIMIT_MS = 5 * 60 * 1000;
+const IDLE_RELOAD_MS = 30 * 60 * 1000;
 const LOG_PREFIX = "[FeelChat][ExpoUpdates]";
 
 function getErrorMessage(error: unknown) {
@@ -18,80 +14,59 @@ function getErrorMessage(error: unknown) {
   return String(error);
 }
 
-export function useExpoUpdatesBootstrap({
-  testMode = false,
-}: UseExpoUpdatesBootstrapOptions = {}) {
+export function useExpoUpdatesBootstrap() {
   const updates = Updates.useUpdates();
   const didLogLaunchRef = useRef(false);
-  const isReloadingRef = useRef(false);
-  const isUpdateAlertVisibleRef = useRef(false);
   const lastCheckTimeRef = useRef(0);
+  const backgroundedAtRef = useRef<number | null>(null);
   const isCheckingRef = useRef(false);
+  const isFetchingRef = useRef(false);
+  const isDownloadingRef = useRef(false);
+  const isUpdatePendingRef = useRef(false);
+  const isReloadingRef = useRef(false);
 
   const canUseExpoUpdates = !__DEV__ && Updates.isEnabled;
 
-  const reloadUpdate = () => {
-    if (testMode) {
-      console.log(LOG_PREFIX, "test update reload passed");
-      return;
-    }
-
-    if (isReloadingRef.current) {
+  const reloadPendingUpdate = () => {
+    if (
+      !canUseExpoUpdates ||
+      !isUpdatePendingRef.current ||
+      isReloadingRef.current
+    ) {
       return;
     }
 
     isReloadingRef.current = true;
-    console.log(LOG_PREFIX, "update reload started");
+    console.log(LOG_PREFIX, "reloading pending update after background idle");
 
     void Updates.reloadAsync().catch((error: unknown) => {
       isReloadingRef.current = false;
-      isUpdateAlertVisibleRef.current = false;
       console.warn(LOG_PREFIX, "update reload failed", {
         message: getErrorMessage(error),
       });
     });
   };
 
-  const showUpdateReadyAlert = () => {
-    if (isUpdateAlertVisibleRef.current) {
-      return;
-    }
-
-    isUpdateAlertVisibleRef.current = true;
-
-    if (testMode) {
-      console.log(LOG_PREFIX, "test update alert shown");
-    }
-
-    Alert.alert(
-      i18n.t("updates.title"),
-      i18n.t("updates.description"),
-      [
-        {
-          text: i18n.t("updates.refresh"),
-          onPress: reloadUpdate,
-        },
-      ],
-      { cancelable: false },
-    );
-  };
-
   const downloadUpdate = () => {
-    if (testMode) {
-      console.log(LOG_PREFIX, "test update fetch passed");
-      showUpdateReadyAlert();
+    if (
+      !canUseExpoUpdates ||
+      isFetchingRef.current ||
+      isDownloadingRef.current ||
+      isUpdatePendingRef.current
+    ) {
       return;
     }
 
-    if (!Updates.isEnabled || updates.isDownloading) {
-      return;
-    }
+    isFetchingRef.current = true;
 
     void Updates.fetchUpdateAsync()
       .then((result) => {
         if (result.isNew || result.isRollBackToEmbedded) {
-          console.log(LOG_PREFIX, "update fetch passed");
-          showUpdateReadyAlert();
+          isUpdatePendingRef.current = true;
+          console.log(
+            LOG_PREFIX,
+            "update downloaded silently; will apply on next cold start",
+          );
           return;
         }
 
@@ -101,20 +76,19 @@ export function useExpoUpdatesBootstrap({
         console.warn(LOG_PREFIX, "update fetch failed", {
           message: getErrorMessage(error),
         });
+      })
+      .finally(() => {
+        isFetchingRef.current = false;
       });
   };
 
   const checkForUpdates = () => {
-    if (testMode) {
-      console.log(LOG_PREFIX, "test update check passed");
-      showUpdateReadyAlert();
-      return;
-    }
-
     if (
       !canUseExpoUpdates ||
       isCheckingRef.current ||
-      isUpdateAlertVisibleRef.current
+      isFetchingRef.current ||
+      isDownloadingRef.current ||
+      isUpdatePendingRef.current
     ) {
       if (!__DEV__ && !Updates.isEnabled) {
         console.warn(LOG_PREFIX, "update check failed: expo-updates disabled");
@@ -167,12 +141,37 @@ export function useExpoUpdatesBootstrap({
   }, []);
 
   useEffect(() => {
+    isDownloadingRef.current = updates.isDownloading;
+
+    if (updates.isUpdatePending) {
+      isUpdatePendingRef.current = true;
+    }
+  }, [updates.isDownloading, updates.isUpdatePending]);
+
+  useEffect(() => {
     checkForUpdates();
-  }, [testMode]);
+  }, []);
 
   useEffect(() => {
     const handleAppStateChange = (nextAppState: AppStateStatus) => {
+      if (nextAppState === "background") {
+        backgroundedAtRef.current = Date.now();
+        return;
+      }
+
       if (nextAppState === "active") {
+        const backgroundedAt = backgroundedAtRef.current;
+        backgroundedAtRef.current = null;
+
+        if (
+          backgroundedAt !== null &&
+          isUpdatePendingRef.current &&
+          Date.now() - backgroundedAt >= IDLE_RELOAD_MS
+        ) {
+          reloadPendingUpdate();
+          return;
+        }
+
         checkForUpdates();
       }
     };
@@ -185,7 +184,7 @@ export function useExpoUpdatesBootstrap({
     return () => {
       subscription.remove();
     };
-  }, [testMode]);
+  }, []);
 
   useEffect(() => {
     if (updates.checkError) {
@@ -202,11 +201,4 @@ export function useExpoUpdatesBootstrap({
       });
     }
   }, [updates.downloadError]);
-
-  useEffect(() => {
-    if (updates.isUpdatePending) {
-      console.log(LOG_PREFIX, "pending update ready");
-      showUpdateReadyAlert();
-    }
-  }, [updates.isUpdatePending]);
 }

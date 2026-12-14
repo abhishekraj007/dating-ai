@@ -18,6 +18,7 @@ import { CREDIT_COSTS, useCredits } from "./useCredits";
 import { useEngagement, type ReplySuggestionItem } from "./useEngagement";
 import { useCouplePhotos } from "./useCouplePhotos";
 import { normalizeVideoDuration, videoCreditCost } from "@/lib/video-duration";
+import { useAppToast } from "@/hooks/use-app-toast";
 import { useTranslation } from "@/hooks/use-translation";
 import { usePurchases } from "@/contexts/purchases-context";
 
@@ -48,6 +49,7 @@ function getLatestCreditsRequiredMessageId(
 
 export function useChatScreen() {
   const { t } = useTranslation();
+  const { showToast } = useAppToast();
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
 
@@ -150,6 +152,9 @@ export function useChatScreen() {
     completeMiniGame,
     requestVoiceNote,
   } = useEngagement(id);
+  // Derive profile before hooks that reference companion metadata
+  const profile = conversation?.profile;
+
   const {
     hasSelfie,
     selfieUrl,
@@ -165,11 +170,8 @@ export function useChatScreen() {
     deleteUserSelfie,
     generateCouplePhoto,
     unlockCouplePhoto,
-  } = useCouplePhotos(id);
+  } = useCouplePhotos(id, { companionAvatarUrl: profile?.avatarUrl });
   const { presentPaywall } = usePurchases();
-
-  // Derive profile
-  const profile = conversation?.profile;
 
   // Image request state
   const [isImageSheetOpen, setIsImageSheetOpen] = useState(false);
@@ -202,6 +204,7 @@ export function useChatScreen() {
   const [isChatLanguageOpen, setIsChatLanguageOpen] = useState(false);
   const [isVideoDurationOpen, setIsVideoDurationOpen] = useState(false);
   const [isRevealingThought, setIsRevealingThought] = useState(false);
+  const [isStartingScenario, setIsStartingScenario] = useState(false);
   const [isLoadingSuggestions, setIsLoadingSuggestions] = useState(false);
   const [replySuggestions, setReplySuggestions] = useState<
     Array<ReplySuggestionItem>
@@ -427,7 +430,11 @@ export function useChatScreen() {
           handleOpenBuyCredits();
         } else {
           console.error("Failed to send message:", error);
-          Alert.alert(t("alerts.error"), t("alerts.tryAgainMoment"));
+          showToast({
+            message: t("toast.tryAgainCharacter"),
+            avatarUrl: profile?.avatarUrl,
+            tone: "danger",
+          });
         }
 
         return false;
@@ -445,12 +452,14 @@ export function useChatScreen() {
       isPremium,
       isSending,
       markUserInteraction,
-      t,
       platform,
       prepareForNewTurn,
+      profile?.avatarUrl,
       sendMessage,
       sendMessageWithOptimistic,
+      showToast,
       startPendingAssistantState,
+      t,
       threadId,
     ],
   );
@@ -486,9 +495,21 @@ export function useChatScreen() {
     } catch (error) {
       setIsStopRequested(false);
       console.error("Failed to stop response:", error);
-      Alert.alert(t("alerts.error"), t("chat.stopFailed"));
+      showToast({
+        message: t("toast.stopFailed"),
+        avatarUrl: profile?.avatarUrl,
+        tone: "danger",
+      });
     }
-  }, [clearPendingAssistantState, id, isResponseStreaming, stopResponse, t]);
+  }, [
+    clearPendingAssistantState,
+    id,
+    isResponseStreaming,
+    profile?.avatarUrl,
+    showToast,
+    stopResponse,
+    t,
+  ]);
 
   const handleMessageChange = useCallback(
     (text: string) => {
@@ -535,12 +556,6 @@ export function useChatScreen() {
     dismissKeyboard();
     setIsImageSheetOpen(true);
   };
-
-  const handleStartQuiz = useCallback(async () => {
-    if (!id || isSending) return;
-    dismissKeyboard();
-    await sendConversationMessage("Let's play quiz!");
-  }, [dismissKeyboard, id, isSending, sendConversationMessage]);
 
   const handleOpenTopicsSheet = () => {
     markUserInteraction();
@@ -606,7 +621,11 @@ export function useChatScreen() {
         handleOpenBuyCredits();
       } else {
         console.error("Failed to reveal inner thought:", error);
-        Alert.alert(t("alerts.error"), t("alerts.tryAgainMoment"));
+        showToast({
+          message: t("toast.tryAgainCharacter"),
+          avatarUrl: profile?.avatarUrl,
+          tone: "danger",
+        });
       }
     } finally {
       setIsRevealingThought(false);
@@ -614,7 +633,8 @@ export function useChatScreen() {
   };
 
   const handleStartScenario = async (scenarioId: string) => {
-    if (!id) return;
+    if (!id || isStartingScenario) return;
+    setIsStartingScenario(true);
     try {
       await startStoryScenario(scenarioId, platform);
       setIsStorySheetOpen(false);
@@ -627,16 +647,32 @@ export function useChatScreen() {
         void presentPaywall();
       } else {
         console.error("Failed to start story scenario:", error);
-        Alert.alert(t("alerts.error"), t("alerts.tryAgainMoment"));
+        showToast({
+          message: t("toast.tryAgainCharacter"),
+          avatarUrl: profile?.avatarUrl,
+          tone: "danger",
+        });
       }
+    } finally {
+      setIsStartingScenario(false);
     }
   };
 
   const handleEndScenario = async () => {
+    if (isStartingScenario) return;
+    setIsStartingScenario(true);
     try {
       await endStoryScenario();
+      setIsStorySheetOpen(false);
     } catch (error) {
       console.error("Failed to end story scenario:", error);
+      showToast({
+        message: t("toast.tryAgainCharacter"),
+        avatarUrl: profile?.avatarUrl,
+        tone: "danger",
+      });
+    } finally {
+      setIsStartingScenario(false);
     }
   };
 
@@ -680,12 +716,43 @@ export function useChatScreen() {
     sceneId: string;
     customScene?: string;
   }) => {
-    await generateCouplePhoto({
-      sceneId: args.sceneId,
-      customScene: args.customScene,
-      source: couplePhotoInitialSceneId ? "invite" : "user",
-    });
     scrollToBottom(true);
+    try {
+      await generateCouplePhoto({
+        sceneId: args.sceneId,
+        customScene: args.customScene,
+        source: couplePhotoInitialSceneId ? "invite" : "user",
+      });
+      scrollToBottom(true);
+    } catch (error) {
+      const msg =
+        error instanceof Error ? error.message : t("toast.tryAgainCharacter");
+      if (msg.includes("Insufficient credits")) {
+        showToast({
+          message: t("couplePhoto.insufficientCredits", {
+            count: couplePhotoCost,
+          }),
+          avatarUrl: profile?.avatarUrl,
+          tone: "warning",
+          actionLabel: t("toast.topUpAction"),
+          onAction: handleOpenBuyCredits,
+        });
+      } else if (msg.includes("Premium required")) {
+        void presentPaywall();
+      } else if (msg.includes("[CONVEX") || msg.includes("Server Error")) {
+        showToast({
+          message: t("toast.tryAgainCharacter"),
+          avatarUrl: profile?.avatarUrl,
+          tone: "danger",
+        });
+      } else {
+        showToast({
+          message: msg,
+          avatarUrl: profile?.avatarUrl,
+          tone: "danger",
+        });
+      }
+    }
   };
 
   const handleAcceptCoupleInvite = (sceneId: string) => {
@@ -701,7 +768,11 @@ export function useChatScreen() {
         handleOpenBuyCredits();
       } else {
         console.error("Failed to unlock couple photo:", error);
-        Alert.alert(t("alerts.error"), t("alerts.tryAgainMoment"));
+        showToast({
+          message: t("toast.tryAgainCharacter"),
+          avatarUrl: profile?.avatarUrl,
+          tone: "danger",
+        });
       }
     }
   };
@@ -714,6 +785,13 @@ export function useChatScreen() {
 
   const handleRequestVoiceNote = async () => {
     if (!id || isRequestingVoiceNote || isSending) return;
+
+    // Voice notes are a premium feature.
+    if (!isPremium) {
+      void presentPaywall();
+      return;
+    }
+
     dismissKeyboard();
     try {
       await requestVoiceNote();
@@ -721,11 +799,17 @@ export function useChatScreen() {
     } catch (error: unknown) {
       const errorMessage =
         error instanceof Error ? error.message : String(error);
-      if (errorMessage.includes("Insufficient credits")) {
+      if (errorMessage.includes("Premium required")) {
+        void presentPaywall();
+      } else if (errorMessage.includes("Insufficient credits")) {
         handleOpenBuyCredits();
       } else {
         console.error("Failed to request voice note:", error);
-        Alert.alert(t("alerts.error"), t("alerts.tryAgainMoment"));
+        showToast({
+          message: t("toast.tryAgainCharacter"),
+          avatarUrl: profile?.avatarUrl,
+          tone: "danger",
+        });
       }
     }
   };
@@ -852,10 +936,11 @@ export function useChatScreen() {
       } catch (error) {
         clearPendingAssistantState();
         console.error("Failed to retry response:", error);
-        Alert.alert(
-          t("alerts.error"),
-          error instanceof Error ? error.message : t("chat.retryFailed"),
-        );
+        showToast({
+          message: t("toast.tryAgainCharacter"),
+          avatarUrl: profile?.avatarUrl,
+          tone: "danger",
+        });
       } finally {
         setIsSending(false);
       }
@@ -865,7 +950,9 @@ export function useChatScreen() {
       dismissKeyboard,
       id,
       isSending,
+      profile?.avatarUrl,
       retryMessage,
+      showToast,
       startPendingAssistantState,
       t,
     ],
@@ -899,7 +986,11 @@ export function useChatScreen() {
               await clearChat(id, threadId);
             } catch (error) {
               console.error("Failed to clear chat:", error);
-              Alert.alert(t("alerts.error"), t("chat.clearFailed"));
+              showToast({
+                message: t("chat.clearFailed"),
+                avatarUrl: profile?.avatarUrl,
+                tone: "danger",
+              });
             } finally {
               setIsClearing(false);
             }
@@ -907,7 +998,16 @@ export function useChatScreen() {
         },
       ],
     );
-  }, [clearChat, clearPendingAssistantState, id, profile?.name, t, threadId]);
+  }, [
+    clearChat,
+    clearPendingAssistantState,
+    id,
+    profile?.avatarUrl,
+    profile?.name,
+    showToast,
+    t,
+    threadId,
+  ]);
 
   // Determine which quiz question should be interactive
   const interactiveQuizQuestionId = useMemo(() => {
@@ -1038,6 +1138,7 @@ export function useChatScreen() {
     isVideoDurationOpen,
     setIsVideoDurationOpen,
     isRevealingThought,
+    isStartingScenario,
     isRequestingVoiceNote,
     isSendingGift,
     isStartingGame,
@@ -1070,7 +1171,6 @@ export function useChatScreen() {
     handleStopResponse,
     handleOpenImageSheet,
     handleImageRequest,
-    handleStartQuiz,
     handleOpenTopicsSheet,
     handleOpenSuggestionsSheet,
     handleRefreshSuggestions: loadReplySuggestions,

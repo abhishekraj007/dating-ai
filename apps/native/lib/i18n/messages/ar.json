@@ -407,6 +407,9 @@
     "titleWithName": "واصل الحديث مع {{name}}",
     "subtitleWithName": "{{name}} بانتظار ردك. اشحن الرصيد لمواصلة الدردشة."
   },
+  "credits": {
+    "buyCredits": "شراء الرصيد"
+  },
   "quiz": {
     "started": "بدأ الاختبار",
     "letsPlay": "هيا نلعب اختباراً!",

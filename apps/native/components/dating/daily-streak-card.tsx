@@ -1,10 +1,11 @@
 import { useState } from "react";
-import { View } from "react-native";
-import { Button, Card, Chip, Spinner, useThemeColor } from "heroui-native";
-import { ChevronRight, Crown, Flame, Gift, Target } from "lucide-react-native";
+import { Pressable, View } from "react-native";
+import { Button, Spinner, Surface, cn, useThemeColor } from "heroui-native";
+import { Check, ChevronRight, Crown, Flame, Target } from "lucide-react-native";
 import { Text } from "@/components/ui/text";
 import { useCredits } from "@/hooks/dating/useCredits";
 import { useDailyMissions } from "@/hooks/dating/useDailyMissions";
+import { useAppToast } from "@/hooks/use-app-toast";
 import { useTranslation } from "@/hooks/use-translation";
 
 interface DailyStreakCardProps {
@@ -17,8 +18,8 @@ export function DailyStreakCard({
   onOpenMissions,
 }: DailyStreakCardProps) {
   const { t } = useTranslation();
-  const accentColor = useThemeColor("accent");
-  const accentForeground = useThemeColor("accent-foreground");
+  const { showToast } = useAppToast();
+  const backgroundColor = useThemeColor("background");
   const foregroundColor = useThemeColor("foreground");
   const mutedColor = useThemeColor("muted");
   const {
@@ -31,7 +32,7 @@ export function DailyStreakCard({
     nextCheckInReward,
     claimDailyCheckIn,
   } = useCredits();
-  const { unclaimedCount } = useDailyMissions();
+  const { missions, unclaimedCount } = useDailyMissions();
   const [isClaiming, setIsClaiming] = useState(false);
 
   if (isLoading) {
@@ -43,115 +44,134 @@ export function DailyStreakCard({
     setIsClaiming(true);
     try {
       await claimDailyCheckIn();
+      showToast({
+        message: t("streak.claimedToast", { count: nextCheckInReward }),
+        tone: "success",
+      });
     } catch (error) {
       console.error("Failed to claim daily check-in:", error);
+      showToast({
+        message: t("missions.claimFailed"),
+        tone: "danger",
+      });
     } finally {
       setIsClaiming(false);
     }
   };
 
+  const subtitle = !hasCheckedInToday
+    ? t("streak.dailyBonusReady", { count: nextCheckInReward })
+    : isPremium
+      ? t("streak.checkedInPro")
+      : t("streak.checkedInFree", {
+          remaining: dailyFreeMessagesRemaining,
+          limit: dailyFreeMessagesLimit,
+        });
+
+  const completedCount = missions.filter((mission) => mission.completed).length;
+
   return (
-    <View className="px-4 pt-2 pb-3">
-      <Card variant="secondary" className="rounded-2xl border border-border">
-        <Card.Body className="gap-3">
-          <View className="flex-row items-center justify-between gap-3">
-            <View className="flex-1 gap-1">
-              <View className="flex-row items-center gap-2 flex-wrap">
-                <View className="flex-row items-center gap-1.5">
-                  <Flame size={15} color={foregroundColor} />
-                  <Text className="text-foreground font-semibold text-sm">
-                    {t("streak.title", { count: currentStreak })}
-                  </Text>
-                </View>
-                {isPremium ? (
-                  <Chip size="sm" variant="secondary">
-                    <Crown size={12} color={foregroundColor} />
-                    <Chip.Label className="text-foreground">
-                      {t("streak.proUnlimited")}
-                    </Chip.Label>
-                  </Chip>
-                ) : (
-                  <Chip size="sm" variant="secondary">
-                    <Chip.Label className="text-muted">
-                      {t("streak.dailyFree", {
-                        remaining: dailyFreeMessagesRemaining,
-                        limit: dailyFreeMessagesLimit,
-                      })}
-                    </Chip.Label>
-                  </Chip>
-                )}
-              </View>
-              <Text className="text-muted text-xs">
-                {hasCheckedInToday
-                  ? t("streak.claimedToday")
-                  : t("streak.claimHint", { count: nextCheckInReward })}
+    <Surface className="p-0 overflow-hidden">
+      <View className="px-3.5 py-3 flex-row items-center justify-between gap-3">
+        <View className="flex-row items-center gap-3 flex-1">
+          <View className="w-9 h-9 rounded-xl bg-foreground/[0.06] items-center justify-center shrink-0">
+            <Flame size={17} color={foregroundColor} />
+          </View>
+          <View className="flex-1 gap-0.5">
+            <Text size="sm" weight="semibold" numberOfLines={1}>
+              {t("streak.title", { count: currentStreak })}
+            </Text>
+            <Text size="xs" variant="muted" numberOfLines={1}>
+              {subtitle}
+            </Text>
+          </View>
+        </View>
+
+        {!hasCheckedInToday ? (
+          <Button
+            size="sm"
+            className="bg-foreground rounded-full px-3.5 shrink-0"
+            onPress={() => void handleClaim()}
+            isDisabled={isClaiming}
+          >
+            {isClaiming ? (
+              <Spinner size="sm" color={backgroundColor} />
+            ) : null}
+            <Button.Label className="text-background font-semibold text-xs">
+              {t("streak.claimButton", { count: nextCheckInReward })}
+            </Button.Label>
+          </Button>
+        ) : !isPremium && onSubscribe ? (
+          <Pressable
+            onPress={onSubscribe}
+            className="flex-row items-center gap-1 rounded-full bg-foreground/[0.08] px-3 py-1.5 shrink-0 active:opacity-75"
+          >
+            <Crown size={12} color={foregroundColor} />
+            <Text size="xs" weight="semibold">
+              {t("streak.goPro")}
+            </Text>
+          </Pressable>
+        ) : (
+          <View className="w-7 h-7 rounded-full bg-foreground/[0.06] items-center justify-center shrink-0">
+            <Check size={14} color={mutedColor} />
+          </View>
+        )}
+      </View>
+
+      {onOpenMissions ? (
+        <>
+          <View className="h-px bg-border mx-3.5" />
+          <Pressable
+            onPress={onOpenMissions}
+            className="px-3.5 py-2.5 flex-row items-center justify-between gap-2 active:opacity-70"
+          >
+            <View className="flex-row items-center gap-2 flex-1">
+              <Target size={14} color={mutedColor} />
+              <Text size="xs" weight="medium">
+                {t("missions.entryTitle")}
               </Text>
+              {missions.length > 0 ? (
+                <View className="flex-row items-center gap-1 ml-1">
+                  {missions.map((mission) => (
+                    <View
+                      key={mission.id}
+                      className={cn(
+                        "h-1 w-3 rounded-full",
+                        mission.completed
+                          ? "bg-foreground"
+                          : "bg-foreground/15",
+                      )}
+                    />
+                  ))}
+                </View>
+              ) : null}
             </View>
 
-            {hasCheckedInToday ? (
-              !isPremium && onSubscribe ? (
-                <Button size="sm" variant="secondary" onPress={onSubscribe}>
-                  <Crown size={14} color={foregroundColor} />
-                  <Button.Label className="text-foreground font-medium">
-                    {t("streak.goPro")}
-                  </Button.Label>
-                </Button>
-              ) : (
-                <Chip size="sm" variant="secondary">
-                  <Chip.Label className="text-muted">
-                    {t("streak.claimedBadge")}
-                  </Chip.Label>
-                </Chip>
-              )
-            ) : (
-              <Button
-                size="sm"
-                onPress={handleClaim}
-                isDisabled={isClaiming}
-              >
-                {isClaiming ? (
-                  <Spinner size="sm" />
-                ) : (
-                  <Gift size={14} color={accentForeground} />
-                )}
-                <Button.Label>
-                  {t("streak.claimButton", { count: nextCheckInReward })}
-                </Button.Label>
-              </Button>
-            )}
-          </View>
-
-          {onOpenMissions ? (
-            <Button
-              size="sm"
-              variant="secondary"
-              className="w-full justify-between"
-              onPress={onOpenMissions}
-            >
-              <View className="flex-row items-center gap-2 flex-1">
-                <Target size={14} color={mutedColor} />
-                <Button.Label className="text-foreground font-medium">
-                  {t("missions.entryTitle")}
-                </Button.Label>
-              </View>
-              <View className="flex-row items-center gap-1.5">
-                {unclaimedCount > 0 ? (
-                  <View className="flex-row items-center gap-1.5 px-2 py-0.5 rounded-full bg-background border border-border">
-                    <View
-                      className="w-1.5 h-1.5 rounded-full"
-                      style={{ backgroundColor: accentColor }}
-                    />
-                    <Text className="text-foreground text-[11px] font-semibold">
-                      {t("missions.unclaimedBadge", { count: unclaimedCount })}
-                    </Text>
-                  </View>
-                ) : null}
-                <ChevronRight size={14} color={mutedColor} />
-              </View>
-            </Button>
-          ) : null}
-        </Card.Body>
-      </Card>
-    </View>
+            <View className="flex-row items-center gap-1.5 shrink-0">
+              {unclaimedCount > 0 ? (
+                <View className="rounded-full bg-foreground px-2.5 py-0.5">
+                  <Text
+                    size="xs"
+                    weight="semibold"
+                    style={{
+                      color: backgroundColor,
+                      fontSize: 11,
+                      lineHeight: 14,
+                    }}
+                  >
+                    {t("missions.readyToClaim", { count: unclaimedCount })}
+                  </Text>
+                </View>
+              ) : missions.length > 0 ? (
+                <Text size="xs" variant="muted">
+                  {completedCount}/{missions.length}
+                </Text>
+              ) : null}
+              <ChevronRight size={14} color={mutedColor} />
+            </View>
+          </Pressable>
+        </>
+      ) : null}
+    </Surface>
   );
 }

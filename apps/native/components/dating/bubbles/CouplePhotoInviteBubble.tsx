@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { View } from "react-native";
-import { Button, useThemeColor } from "heroui-native";
-import { Camera } from "lucide-react-native";
+import { Button } from "heroui-native";
 import { Text } from "@/components/ui/text";
 import { useTranslation } from "@/hooks/use-translation";
 import type { CouplePhotoInviteData } from "./message-types";
@@ -16,8 +15,6 @@ export function CouplePhotoInviteBubble({
   onAcceptInvite,
 }: CouplePhotoInviteBubbleProps) {
   const { t } = useTranslation();
-  const foregroundColor = useThemeColor("foreground");
-  const mutedColor = useThemeColor("muted");
   const [dismissed, setDismissed] = useState(false);
 
   if (dismissed) {
@@ -26,22 +23,10 @@ export function CouplePhotoInviteBubble({
 
   return (
     <View className="items-center px-6 my-3">
-      <View className="w-full max-w-[336px] bg-surface border border-border rounded-2xl p-4 gap-3">
-        <View className="flex-row items-center gap-2.5">
-          <View className="w-8 h-8 rounded-full bg-foreground/10 items-center justify-center">
-            <Camera size={15} color={foregroundColor} />
-          </View>
-          <View className="flex-1">
-            <Text className="text-[11px] font-semibold uppercase tracking-widest text-muted">
-              {t("couplePhoto.inviteEyebrow")}
-            </Text>
-            <Text className="text-foreground font-semibold text-sm">
-              {data.sceneTitle}
-            </Text>
-          </View>
-        </View>
-
-        <Text className="text-muted text-xs leading-5">{data.pitch}</Text>
+      <View className="w-full max-w-[336px] bg-surface border border-border rounded-2xl p-3.5 gap-3">
+        <Text size="sm" className="leading-5">
+          {data.pitch}
+        </Text>
 
         <View className="flex-row gap-2">
           <Button

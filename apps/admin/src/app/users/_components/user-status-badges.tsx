@@ -1,5 +1,10 @@
 import { Badge } from "@/components/ui/badge";
-import { getPremiumGrantLabel, type AdminUser } from "../_lib/user-display";
+import {
+  formatPlatformLabel,
+  getPremiumGrantLabel,
+  type AdminUser,
+  type ClientPlatform,
+} from "../_lib/user-display";
 
 export function PremiumBadge({ user }: { user: AdminUser }) {
   const grantLabel = getPremiumGrantLabel(user);
@@ -36,4 +41,12 @@ export function OnboardingBadge({ completed }: { completed: boolean }) {
       {completed ? "Onboarded" : "Pending"}
     </Badge>
   );
+}
+
+export function PlatformBadge({ platform }: { platform?: ClientPlatform }) {
+  if (!platform) {
+    return <span className="text-xs text-muted-foreground">—</span>;
+  }
+
+  return <Badge variant="outline">{formatPlatformLabel(platform)}</Badge>;
 }

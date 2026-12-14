@@ -407,6 +407,9 @@
     "titleWithName": "Sprich weiter mit {{name}}",
     "subtitleWithName": "{{name}} wartet auf deine Antwort. Lade Credits auf, um weiterzuschreiben."
   },
+  "credits": {
+    "buyCredits": "Credits kaufen"
+  },
   "quiz": {
     "started": "Quiz gestartet",
     "letsPlay": "Lass uns ein Quiz spielen!",

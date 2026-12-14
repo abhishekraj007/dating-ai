@@ -21,7 +21,10 @@ export { StoryStartBubble } from "./StoryStartBubble";
 export { VoiceNoteBubble } from "./VoiceNoteBubble";
 export { GiftBubble } from "./GiftBubble";
 export { GameResultBubble } from "./GameResultBubble";
-export { CouplePhotoBubble } from "./CouplePhotoBubble";
+export {
+  CouplePhotoBubble,
+  CouplePhotoProcessingBubble,
+} from "./CouplePhotoBubble";
 export { CouplePhotoInviteBubble } from "./CouplePhotoInviteBubble";
 export {
   AITextBubble,

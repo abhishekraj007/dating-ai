@@ -15,7 +15,6 @@ import {
   ChevronDown,
   Gamepad2,
   Gift,
-  HelpCircle,
   Lightbulb,
   MessageSquare,
   Mic,
@@ -66,6 +65,7 @@ interface ChatFormProps {
   isResponseStreaming: boolean;
   isSending: boolean;
   isRequestingImage: boolean;
+  isGeneratingCouplePhoto?: boolean;
   isRevealingThought?: boolean;
   isRequestingVoiceNote?: boolean;
   onOpenImageSheet: () => void;
@@ -75,7 +75,6 @@ interface ChatFormProps {
   onOpenGamesSheet: () => void;
   onOpenGiftsSheet: () => void;
   onRequestVoiceNote: () => void;
-  onStartQuiz: () => void;
   onOpenTopicsSheet: () => void;
   onOpenSuggestionsSheet: () => void;
 }
@@ -98,6 +97,7 @@ export function ChatForm({
   isResponseStreaming,
   isSending,
   isRequestingImage,
+  isGeneratingCouplePhoto = false,
   isRevealingThought = false,
   isRequestingVoiceNote = false,
   onOpenImageSheet,
@@ -107,7 +107,6 @@ export function ChatForm({
   onOpenGamesSheet,
   onOpenGiftsSheet,
   onRequestVoiceNote,
-  onStartQuiz,
   onOpenTopicsSheet,
   onOpenSuggestionsSheet,
 }: ChatFormProps) {
@@ -173,7 +172,7 @@ export function ChatForm({
               isDisabled={isRequestingImage}
             >
               {isRequestingImage ? (
-                <Spinner size="sm" />
+                <Spinner size="sm" color={foregroundColor} />
               ) : (
                 <Camera size={16} color={foregroundColorMuted} />
               )}
@@ -185,9 +184,13 @@ export function ChatForm({
               variant="secondary"
               size="sm"
               onPress={onOpenCouplePhotoSheet}
-              isDisabled={isSending}
+              isDisabled={isGeneratingCouplePhoto || isSending}
             >
-              <Users size={15} color={foregroundColorMuted} />
+              {isGeneratingCouplePhoto ? (
+                <Spinner size="sm" color={foregroundColor} />
+              ) : (
+                <Users size={15} color={foregroundColorMuted} />
+              )}
               <Button.Label className={actionButtonColor}>
                 {t("chat.together")}
               </Button.Label>
@@ -253,17 +256,6 @@ export function ChatForm({
               )}
               <Button.Label className={actionButtonColor}>
                 {t("chat.voice")}
-              </Button.Label>
-            </Button>
-            <Button
-              variant="secondary"
-              size="sm"
-              onPress={onStartQuiz}
-              isDisabled={isSending}
-            >
-              <HelpCircle size={15} color={foregroundColorMuted} />
-              <Button.Label className={actionButtonColor}>
-                {t("chat.quiz")}
               </Button.Label>
             </Button>
             <Button

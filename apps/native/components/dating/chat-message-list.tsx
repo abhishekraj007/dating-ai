@@ -38,6 +38,18 @@ const FIXED_HEIGHT_MEDIA_TYPES = new Set([
   "video_response",
 ]);
 
+function createCouplePhotoProcessingMessage(): ProcessedMessage {
+  return {
+    _id: "couple-photo-processing",
+    renderKey: "couple-photo-processing",
+    _creationTime: Date.now(),
+    role: "assistant",
+    content: JSON.stringify({ type: "couple_photo_processing" }),
+    order: Number.MAX_SAFE_INTEGER - 1,
+    isStreaming: false,
+  };
+}
+
 function createTypingMessage(renderKey: string): ProcessedMessage {
   return {
     _id: "typing-indicator",
@@ -66,6 +78,7 @@ interface ChatMessageListProps {
   };
   interactiveQuizQuestionId: string | null;
   isSending: boolean;
+  isGeneratingCouplePhoto?: boolean;
   isFollowingLatest: boolean;
   isResponseStreaming: boolean;
   showTypingIndicator: boolean;
@@ -165,6 +178,7 @@ export function ChatMessageList({
   profile,
   interactiveQuizQuestionId,
   isSending,
+  isGeneratingCouplePhoto = false,
   isFollowingLatest,
   isResponseStreaming,
   showTypingIndicator,
@@ -190,16 +204,23 @@ export function ChatMessageList({
   unlockingCouplePhotoId,
 }: ChatMessageListProps) {
   const { t } = useTranslation();
-  const displayMessages = useMemo(
-    () =>
-      showTypingIndicator
-        ? [
-            ...messages,
-            createTypingMessage(typingRenderKey ?? getReplyRenderKey(messages)),
-          ]
-        : messages,
-    [messages, showTypingIndicator, typingRenderKey],
-  );
+  const displayMessages = useMemo(() => {
+    const next = [...messages];
+    if (isGeneratingCouplePhoto) {
+      next.push(createCouplePhotoProcessingMessage());
+    }
+    if (showTypingIndicator) {
+      next.push(
+        createTypingMessage(typingRenderKey ?? getReplyRenderKey(messages)),
+      );
+    }
+    return next;
+  }, [
+    isGeneratingCouplePhoto,
+    messages,
+    showTypingIndicator,
+    typingRenderKey,
+  ]);
   const latestUserMessageIndex = displayMessages.findLastIndex(
     (message) => message.role === "user",
   );

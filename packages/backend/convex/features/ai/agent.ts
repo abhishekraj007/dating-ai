@@ -403,15 +403,7 @@ When asked for a video, clip, reel, or anything with movement, use the generateV
 Use generateImage for still photos and generateVideo for motion.
 The description you pass to generateVideo is the video prompt. It is sent to the video model as you write it.
 The message you pass to generateVideo is the only text they see before the video arrives. Write it like a text from you, reacting to what they asked. Never reuse the same wording.
-${videoAdultGuidance}
-
-### Quiz
-When they want a quiz about you, use the generateQuiz tool:
-1. action="start"
-2. action="question": one question at a time about you
-3. Wait for their answer
-4. action="check_answer"
-5. Next question, or action="end" after about 5 questions or when they want to stop`;
+${videoAdultGuidance}`;
 
   prompt += buildContentPolicyBlock(contentMode);
   prompt += buildRelationshipPromptBlock(options?.relationshipLevel ?? 1);
@@ -660,113 +652,6 @@ export function createGenerateVideoTool(contentMode: ContentMode) {
 }
 
 /**
- * Tool: Generate a quiz question
- * Called when user wants to play a quiz or trivia game.
- * The agent generates questions inline as part of the conversation.
- */
-export const generateQuizTool = createTool({
-  description: `Generate a fun quiz question for the user. Use when the user wants to play a quiz, trivia, or test their knowledge about you.
-
-IMPORTANT: Always return structured JSON that matches the expected format for the action type.
-Ask questions one at a time, wait for answers, give feedback, then continue.`,
-  args: z.object({
-    action: z
-      .enum(["start", "question", "check_answer", "end"])
-      .describe(
-        "The action to perform: 'start' to begin, 'question' to ask a new question, 'check_answer' to evaluate user's answer, 'end' to finish the quiz",
-      ),
-    question: z
-      .string()
-      .optional()
-      .describe("The quiz question to ask (for 'question' action)"),
-    options: z
-      .array(z.string())
-      .length(4)
-      .optional()
-      .describe("Exactly 4 unique answer options (for 'question' action)"),
-    correctIndex: z
-      .number()
-      .min(0)
-      .max(3)
-      .optional()
-      .describe("Index of the correct answer 0-3 (for 'question' action)"),
-    userAnswer: z
-      .string()
-      .optional()
-      .describe("The user's answer to check (A, B, C, D or the full text)"),
-    isCorrect: z
-      .boolean()
-      .optional()
-      .describe("Whether the user's answer was correct (for 'check_answer')"),
-    explanation: z
-      .string()
-      .optional()
-      .describe("Brief explanation of the correct answer"),
-    message: z
-      .string()
-      .optional()
-      .describe("A friendly message to accompany the action"),
-  }),
-  handler: async (_ctx, args): Promise<string> => {
-    // Handle quiz actions conversationally
-    switch (args.action) {
-      case "start":
-        return JSON.stringify({
-          type: "quiz_start",
-          message:
-            args.message ||
-            "Yay! I love quizzes! Let me test how well you know me... 🎉",
-        });
-
-      case "question":
-        if (
-          !args.question ||
-          !args.options ||
-          args.correctIndex === undefined
-        ) {
-          return JSON.stringify({
-            type: "error",
-            message: "Missing question data",
-          });
-        }
-        return JSON.stringify({
-          type: "quiz_question",
-          question: args.question,
-          options: args.options,
-          correctIndex: args.correctIndex,
-          message: args.message || args.question,
-        });
-
-      case "check_answer":
-        return JSON.stringify({
-          type: "quiz_answer_result",
-          isCorrect: args.isCorrect ?? false,
-          explanation: args.explanation,
-          message:
-            args.message ||
-            (args.isCorrect
-              ? "That's correct! 🎉"
-              : `Not quite! ${args.explanation || ""}`),
-        });
-
-      case "end":
-        return JSON.stringify({
-          type: "quiz_end",
-          message:
-            args.message ||
-            "That was so much fun! Thanks for playing with me! 💕",
-        });
-
-      default:
-        return JSON.stringify({
-          type: "error",
-          message: "Unknown quiz action",
-        });
-    }
-  },
-});
-
-/**
  * Create a dynamic AI agent for a specific profile.
  * This is a stateless factory - creates a lightweight config object on demand.
  * Scales to 100K+ profiles since agents are created per-request, not stored.
@@ -822,7 +707,6 @@ export function createAIProfileAgent(
     tools: {
       generateImage: createGenerateImageTool(contentMode),
       generateVideo: createGenerateVideoTool(contentMode),
-      generateQuiz: generateQuizTool,
     },
     maxSteps: 5,
     contextOptions: {

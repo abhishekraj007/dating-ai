@@ -23,6 +23,7 @@ import { CustomBottomSheet } from "@/components/bottom-sheet";
 import { Camera, Sparkles } from "lucide-react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { useAppToast } from "@/hooks/use-app-toast";
 import { useTranslation } from "@/hooks/use-translation";
 import { useVideoDurationPreference } from "@/hooks/dating/useVideoDurationPreference";
 import {
@@ -92,6 +93,7 @@ interface ImageRequestSheetProps {
   onBuyCredits?: () => void;
   isLoading?: boolean;
   credits?: number;
+  companionAvatarUrl?: string | null;
 }
 
 interface ImageRequestSheetContentProps {
@@ -366,9 +368,12 @@ export function ImageRequestSheet({
   onBuyCredits,
   isLoading = false,
   credits = 0,
+  companionAvatarUrl,
 }: ImageRequestSheetProps) {
   const { t } = useTranslation();
+  const { showToast } = useAppToast();
   const { bottom } = useSafeAreaInsets();
+  const backgroundColor = useThemeColor("background");
   const { videoDuration: preferredVideoDuration } =
     useVideoDurationPreference();
   const [mediaType, setMediaType] = useState<"photo" | "video">("photo");
@@ -385,7 +390,6 @@ export function ImageRequestSheet({
   const [resetKey, setResetKey] = useState(0);
   const extraDetailsRef = useRef("");
   const hasExtraDetailsRef = useRef(false);
-  const accentForegroundColor = useThemeColor("accent-foreground");
   const hasAnySelection = Boolean(
     selectedHairstyle || selectedClothing || selectedScene || hasExtraDetails,
   );
@@ -433,7 +437,15 @@ export function ImageRequestSheet({
   const handleFooterAction = () => {
     if (!hasEnoughCredits) {
       Keyboard.dismiss();
-      onBuyCredits?.();
+      showToast({
+        message: t("toast.insufficientCreditsCharacter", {
+          count: creditCost,
+        }),
+        avatarUrl: companionAvatarUrl,
+        tone: "warning",
+        actionLabel: onBuyCredits ? t("toast.topUpAction") : undefined,
+        onAction: onBuyCredits,
+      });
       return;
     }
 
@@ -446,48 +458,41 @@ export function ImageRequestSheet({
   };
 
   const renderFooter = ({ animatedFooterPosition }: BottomSheetFooterProps) => (
-    <BottomSheetFooter
-      animatedFooterPosition={animatedFooterPosition}
-      bottomInset={bottom}
-    >
-      <View className="px-4 pt-3 pb-3 border-t border-border bg-overlay">
+    <BottomSheetFooter animatedFooterPosition={animatedFooterPosition}>
+      <View
+        className="px-4 pt-3 border-t border-border bg-overlay"
+        style={{ paddingBottom: Math.max(bottom, 16) }}
+      >
         <View className="flex-row gap-3">
           {hasAnySelection && (
             <Button
-              variant="outline"
+              variant="secondary"
+              className="rounded-full"
               onPress={handleReset}
               isDisabled={isLoading}
             >
-              <Button.Label>{t("common.reset")}</Button.Label>
+              <Button.Label className="text-foreground">
+                {t("common.reset")}
+              </Button.Label>
             </Button>
           )}
           <Button
-            className="flex-1"
+            size="lg"
+            className="flex-1 bg-foreground rounded-full"
             onPress={handleFooterAction}
-            isDisabled={isLoading || (!hasEnoughCredits && !onBuyCredits)}
+            isDisabled={isLoading}
           >
             {isLoading ? (
-              <Spinner color={accentForegroundColor} size="sm" />
+              <Spinner color={backgroundColor} size="sm" />
             ) : (
-              <>
-                {/* <Camera size={18} color={accentForegroundColor} /> */}
-                <Button.Label>
-                  {hasEnoughCredits
-                    ? mediaType === "video"
-                      ? t("imageRequest.generateVideo")
-                      : t("imageRequest.generatePhoto")
-                    : t("account.profile.buyCredits")}
-                </Button.Label>
-              </>
+              <Button.Label className="text-background font-semibold">
+                {mediaType === "video"
+                  ? t("imageRequest.generateVideo")
+                  : t("imageRequest.generatePhoto")}
+              </Button.Label>
             )}
           </Button>
         </View>
-
-        {!hasEnoughCredits && (
-          <Text size="xs" variant="danger" className="text-center mt-2">
-            {t("imageRequest.insufficientCredits", { count: creditCost })}
-          </Text>
-        )}
       </View>
     </BottomSheetFooter>
   );

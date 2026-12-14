@@ -1,34 +1,32 @@
 "use client";
 
-import { api } from "@dating-ai/backend/convex/_generated/api";
-import { useQuery } from "convex/react";
 import { ProtectedRoute } from "@/components/protected-route";
-import { Skeleton } from "@/components/ui/skeleton";
-import { ProfileGeneratorButton } from "./_components/profile-generator-button";
-import { useProfileGenerator } from "./_hooks/use-profile-generator";
 import { PageShell } from "@/components/admin/page-shell";
 import { PageHeader } from "@/components/admin/page-header";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { StatChip } from "@/components/admin/stat-chip";
+import { Skeleton } from "@/components/ui/skeleton";
+import { DashboardAudienceBreakdown } from "./_components/dashboard-audience-breakdown";
+import { DashboardMetrics } from "./_components/dashboard-metrics";
+import { ProfileGeneratorButton } from "./_components/profile-generator-button";
+import { useDashboardStats } from "./_hooks/use-dashboard-stats";
+import { useProfileGenerator } from "./_hooks/use-profile-generator";
 
 export default function DashboardPage() {
-  const userData = useQuery(api.user.fetchUserAndProfile);
-  const jobs = useQuery(
-    (api as any).features.ai.profileGeneration.getProfileGenerationJobs,
-    {},
-  ) as Array<{ status?: string }> | null | undefined;
+  const {
+    userData,
+    userStats,
+    runningJobsCount,
+    failedJobsCount,
+    isLoadingStats,
+  } = useDashboardStats();
   const { isGenerating, triggerProfileGeneration } = useProfileGenerator();
-  const runningCount =
-    jobs?.filter((job) => job.status === "queued" || job.status === "processing")
-      .length ?? 0;
-  const failedCount = jobs?.filter((job) => job.status === "failed").length ?? 0;
 
   return (
     <ProtectedRoute>
       <PageShell>
         <PageHeader
           title="Dashboard"
-          subtitle="Overview of admin operations and profile generation health."
+          subtitle="Overview of admin operations and registered user growth."
           actions={
             <ProfileGeneratorButton
               isGenerating={isGenerating}
@@ -36,22 +34,34 @@ export default function DashboardPage() {
             />
           }
         />
-        <div className="mb-6 flex flex-wrap gap-2">
-          <StatChip label="running jobs" value={runningCount} />
-          <StatChip label="failed jobs" value={failedCount} variant={failedCount > 0 ? "destructive" : "outline"} />
-        </div>
+
+        <DashboardMetrics
+          userStats={userStats}
+          runningJobsCount={runningJobsCount}
+          failedJobsCount={failedJobsCount}
+          isLoading={isLoadingStats}
+        />
+
+        <DashboardAudienceBreakdown
+          userStats={userStats}
+          isLoading={isLoadingStats}
+        />
+
         {userData === undefined ? (
-          <Skeleton className="h-5 w-48" />
+          <Skeleton className="h-28 w-full rounded-2xl" />
         ) : (
           <Card>
             <CardHeader>
               <CardTitle className="text-lg">
-                Welcome back, {userData?.profile?.name || userData?.userMetadata?.name}
+                Welcome back,{" "}
+                {userData?.profile?.name || userData?.userMetadata?.name}
               </CardTitle>
             </CardHeader>
             <CardContent>
               <p className="text-sm text-muted-foreground">
-                Use this panel to trigger new profile generation manually and monitor generation quality from the Characters page.
+                Use this panel to monitor user signups, trigger new AI profile
+                generation manually, and inspect generation quality from the
+                Characters page.
               </p>
             </CardContent>
           </Card>
