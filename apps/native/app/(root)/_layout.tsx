@@ -10,6 +10,7 @@ import { useEffect, useRef, useState } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { SplashScreen } from "@/components/splash-screen";
 import { usePushNotifications } from "@/hooks/usePushNotifications";
+import { useSyncClientContext } from "@/hooks/useSyncClientContext";
 import { useSyncOnboardingPreferences } from "@/hooks/useSyncOnboardingPreferences";
 import { GUEST_ONBOARDING_KEY } from "@/hooks/use-finish-onboarding";
 import { useOnboardingStore } from "@/stores/onboarding-store";
@@ -69,6 +70,7 @@ export default function RootLayout() {
   );
 
   useSyncOnboardingPreferences();
+  useSyncClientContext(userData?.profile?._id);
 
   const hasResolvedAuthenticatedUser = Boolean(userData?.userMetadata);
   const hasCompletedOnboarding = Boolean(

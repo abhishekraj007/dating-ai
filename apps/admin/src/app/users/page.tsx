@@ -16,8 +16,11 @@ export default function UsersPage() {
     searchQuery,
     setSearchQuery,
     users,
+    totalUsers,
     isAuthGateLoading,
     isUsersLoading,
+    isStatsLoading,
+    isSearching,
     isLoadingMoreUsers,
     canLoadMoreUsers,
     loadMoreRef,
@@ -25,17 +28,21 @@ export default function UsersPage() {
     adminCount,
   } = useAdminUsers();
 
+  const resolvedTotal = totalUsers ?? users.length;
+  const showLoadedChip =
+    isSearching || (totalUsers !== undefined && users.length < totalUsers);
+
+  const subtitle =
+    isAuthGateLoading || isUsersLoading
+      ? "Loading registered users..."
+      : isSearching
+        ? `Showing ${users.length.toLocaleString()}${canLoadMoreUsers || isLoadingMoreUsers ? "+" : ""} matching users (${resolvedTotal.toLocaleString()} total)`
+        : `Showing ${users.length.toLocaleString()} of ${resolvedTotal.toLocaleString()} registered users`;
+
   return (
     <ProtectedRoute>
       <PageShell>
-        <PageHeader
-          title="Users"
-          subtitle={
-            isAuthGateLoading || isUsersLoading
-              ? "Loading registered users..."
-              : `Showing ${users.length}${canLoadMoreUsers || isLoadingMoreUsers ? "+" : ""} registered users`
-          }
-        />
+        <PageHeader title="Users" subtitle={subtitle} />
 
         <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="relative w-full sm:max-w-sm">
@@ -49,9 +56,32 @@ export default function UsersPage() {
             />
           </div>
           <div className="flex flex-wrap gap-2">
-            <StatChip label="loaded" value={users.length} variant="outline" />
-            <StatChip label="premium" value={premiumCount} />
-            <StatChip label="admins" value={adminCount} variant="secondary" />
+            <StatChip
+              label="total users"
+              value={
+                isStatsLoading && totalUsers === undefined
+                  ? "..."
+                  : resolvedTotal.toLocaleString()
+              }
+              variant="default"
+            />
+            {showLoadedChip ? (
+              <StatChip
+                label={isSearching ? "matches" : "loaded"}
+                value={users.length.toLocaleString()}
+                variant="outline"
+              />
+            ) : null}
+            <StatChip
+              label="premium"
+              value={premiumCount.toLocaleString()}
+              variant="secondary"
+            />
+            <StatChip
+              label="admins"
+              value={adminCount.toLocaleString()}
+              variant="outline"
+            />
           </div>
         </div>
 
