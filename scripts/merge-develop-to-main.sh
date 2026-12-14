@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Push develop and merge it into main.
+# Push dev and merge it into main.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -17,28 +17,28 @@ if [[ -n "$(git status --porcelain)" ]]; then
 fi
 
 CURRENT_BRANCH="$(git branch --show-current)"
-if [[ "$CURRENT_BRANCH" != "develop" ]]; then
-  echo "error: checkout develop first (currently on '$CURRENT_BRANCH')" >&2
+if [[ "$CURRENT_BRANCH" != "dev" ]]; then
+  echo "error: checkout dev first (currently on '$CURRENT_BRANCH')" >&2
   exit 1
 fi
 
-echo "→ Pushing develop..."
-git push origin develop
+echo "→ Pushing dev..."
+git push origin dev
 
 echo "→ Updating main..."
 git fetch origin main
 git checkout main
 git pull origin main
 
-echo "→ Merging develop into main..."
-git merge develop -m "Merge branch 'develop' into main"
+echo "→ Merging dev into main..."
+git merge dev -m "Merge branch 'dev' into main"
 
 echo "→ Pushing main..."
 git push origin main
 
-echo "→ Returning to develop..."
-git checkout develop
+echo "→ Returning to dev..."
+git checkout dev
 
-echo "✓ develop pushed and merged into main"
+echo "✓ dev pushed and merged into main"
 git log -1 --oneline origin/main
-git log -1 --oneline origin/develop
+git log -1 --oneline origin/dev
