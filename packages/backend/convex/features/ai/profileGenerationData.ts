@@ -687,265 +687,60 @@ export type ShowcaseSceneCategory =
  */
 export type SceneBoldness = "casual" | "flirty" | "bold";
 
-/**
- * A scene is a *family* of visually-related photos. Every textual axis
- * (action / setting / composition / lighting / style) is an array of 2-4
- * alternatives that are sampled at plan time, so two profiles landing on the
- * same scene still produce different prompts. Settings are intentionally NOT
- * fixed here — the per-slot vignette LLM invents grounded locations from the
- * profile's interests, bio, and city. On top of this baseline we inject a
- * rotating accent prop, season, time-of-day, and an optional per-slot LLM
- * vignette.
- */
+// Keep the moment, location and light together so even retries describe one plausible photo.
 export type ShowcaseScene = {
   id: string;
   category: ShowcaseSceneCategory;
   boldness: SceneBoldness;
-  buildActions: Array<(candidate: { interests: string[] }) => string>;
-  /** When omitted, the vignette LLM invents the setting from interests. */
-  settings?: string[];
-  compositions: string[];
-  lightings: string[];
-  styles: string[];
+  moment: string;
   interestAffinity?: string[];
   vibeAffinity?: string[];
-  requireDaylight?: boolean;
 };
-
-/**
- * Generic, scene-agnostic props. The LLM vignette step is expected to override
- * these with scene-appropriate props when it fires; this pool is only the
- * fallback when the vignette call fails or is skipped (e.g. on retry slots).
- */
-export const SHOWCASE_ACCENT_PROPS: string[] = [
-  "a small crossbody bag",
-  "a worn leather notebook tucked under one arm",
-  "an iced drink in a reusable tumbler",
-  "a reusable water bottle clipped to a bag strap",
-  "a paperback book with a folded corner",
-  "a canvas tote with a baguette poking out",
-  "a knit beanie held in one hand",
-  "a pair of tortoise-shell sunglasses",
-  "a linen scarf draped loosely",
-  "a small bouquet of dried flowers",
-  "a set of wired earbuds just taken out",
-  "a takeaway coffee cup from a local cafe",
-  "a tiny polaroid in one hand",
-  "a vintage watch visible on the wrist",
-  "a denim jacket slung over one shoulder",
-];
-
-export const SHOWCASE_SEASONS: string[] = [
-  "late spring, soft green foliage",
-  "mid-summer, warm dry air",
-  "early autumn, amber leaves and a cool breeze",
-  "crisp winter, low soft sun",
-];
-
-export const SHOWCASE_TIMES_OF_DAY: string[] = [
-  "early morning, thin blue light",
-  "mid-morning, soft white daylight",
-  "midday, bright but slightly overcast",
-  "late afternoon, warm low sun",
-  "golden hour, honey-warm backlight",
-  "dusk, cool violet sky",
-  "early evening, warm streetlights beginning",
-  "late night, moody ambient light only",
-];
 
 export const SHOWCASE_SCENES: ShowcaseScene[] = [
   {
     id: "hobby_lifestyle",
     category: "activity",
     boldness: "casual",
-    buildActions: [
-      (c) =>
-        `enjoying ${(c.interests[0] ?? "a favorite hobby").toLowerCase()} in a relaxed, absorbed way`,
-      (c) =>
-        `in the middle of ${(c.interests[0] ?? "their favorite activity").toLowerCase()}, hands busy, expression focused`,
-      (c) =>
-        `caught mid-${(c.interests[0] ?? "hobby").toLowerCase()}, looking genuinely engaged rather than posed`,
-    ],
-    compositions: [
-      "three-quarter candid framing, subject engaged in the activity rather than posing",
-      "medium shot with hands and tools in frame, face relaxed and in focus",
-      "slightly wide candid, environment visible enough to read the hobby at a glance",
-    ],
-    lightings: [
-      "soft natural light appropriate to the environment",
-      "muted overhead practical light mixed with one window source",
-      "warm directional light with soft shadows grounding the subject",
-    ],
-    styles: [
-      "documentary lifestyle photo, 35mm film feel",
-      "quiet lifestyle editorial, muted color palette",
-      "honest candid, subtle grain, natural skin tones",
-    ],
+    moment:
+      "Taking a breather after a hobby class by the open doorway, in soft daylight.",
+    interestAffinity: ["Pottery", "Film Photography", "Language Learning"],
   },
   {
     id: "park_rooftop_day",
     category: "outdoor_urban",
     boldness: "casual",
-    buildActions: [
-      () =>
-        "walking casually or sitting on a low wall, relaxed posture and hands at ease",
-      () =>
-        "standing near a railing with one hand resting on it, taking in the skyline",
-      () =>
-        "taking a small unhurried pause on a bench, arms relaxed and shoulders loose",
-    ],
-    compositions: [
-      "full-body or three-quarter framing, subject slightly off-center",
-      "waist-up environmental portrait with skyline negative space on one side",
-      "medium-wide candid, subject framed against negative sky space",
-    ],
-    lightings: [
-      "bright afternoon daylight, soft natural shadows",
-      "hazy late-afternoon sun filtering between buildings",
-      "overcast daylight, even and flattering",
-    ],
-    styles: [
-      "editorial candid, 50mm lens, shallow depth of field",
-      "urban lifestyle editorial, clean color grade",
-      "35mm candid feel, natural contrast",
-    ],
-    requireDaylight: true,
+    moment:
+      "Pausing on a neighborhood park path in the open shade of a tree, sun on the path behind.",
   },
   {
     id: "night_cozy_bar",
     category: "night_social",
     boldness: "flirty",
-    buildActions: [
-      () =>
-        "sitting at a small table with a drink, mid-conversation, caught laughing softly",
-      () =>
-        "leaning on a wooden bar counter, drink in hand, half-smiling mid-conversation",
-      () =>
-        "tucked into a corner booth, glass raised slightly, warm-lit expression",
-    ],
-    compositions: [
-      "chest-up candid framing, slight tilt, background softly blurred",
-      "three-quarter seated framing, drink and hands visible in lower third",
-      "medium close candid, environment readable but heavily out of focus",
-    ],
-    lightings: [
-      "warm tungsten and candlelight, moody but flattering",
-      "amber sconce light pooling on the subject, deep shadow surround",
-      "dim warm ambient with a single accent source on the face",
-    ],
-    styles: [
-      "film-look night photo, noticeable but pleasant grain",
-      "cinematic low-light candid, warm highlights",
-      "moody editorial night feel, fine grain, rich shadows",
-    ],
+    moment:
+      "Leaning back in a corner booth during a conversation, softly lit by a nearby wall lamp.",
   },
   {
     id: "travel_cobblestone",
     category: "travel",
     boldness: "casual",
-    buildActions: [
-      () =>
-        "strolling down a cobblestone street or stopping to look at a small shop window",
-      () => "pausing on an old-town corner to check a paper map or phone",
-      () =>
-        "mid-step on a narrow lane, small tote over one shoulder, unhurried",
-    ],
-    compositions: [
-      "full-body travel candid, environment clearly visible",
-      "three-quarter wide environmental shot, architecture anchoring both sides",
-      "waist-up candid with a doorway or archway framing the subject",
-    ],
-    lightings: [
-      "soft late-afternoon sun between buildings",
-      "cool morning light just after sunrise, long soft shadows",
-      "overcast travel light, even tones, no harsh shadows",
-    ],
-    styles: [
-      "travel editorial, 28mm wide candid",
-      "quiet travel documentary, muted palette",
-      "35mm street-photo feel, honest color",
-    ],
-    requireDaylight: true,
+    moment:
+      "Mid-stride along a narrow old town lane, morning light bouncing off the walls.",
+    interestAffinity: ["Travel", "Thrifting"],
   },
   {
     id: "with_friends",
     category: "social",
     boldness: "casual",
-    buildActions: [
-      () =>
-        "laughing with two friends who are slightly out of focus in the foreground or background",
-      () =>
-        "mid-conversation in a small group, leaning in, genuinely engaged expression",
-      () =>
-        "sharing a private joke with one friend, the other glimpsed at the edge of frame",
-    ],
-    compositions: [
-      "three-quarter framing, subject clearly the focus while friends remain soft and blurred",
-      "medium group candid, subject center-weighted and sharpest in the frame",
-      "over-the-shoulder composition, friend's blurred shape anchoring the foreground",
-    ],
-    lightings: [
-      "soft natural daylight through a window or trees",
-      "warm indoor ambient light, mixed practicals",
-      "golden-hour light spilling across the whole group",
-    ],
-    styles: [
-      "candid social snapshot, 35mm feel",
-      "honest lifestyle editorial, gentle grain",
-      "documentary hangout feel, natural color",
-    ],
+    moment:
+      "At a weekend lunch with friends just outside the frame, leaning in across the table in window light.",
   },
   {
     id: "activity_gym_climb",
     category: "activity",
     boldness: "bold",
-    buildActions: [
-      (c) => {
-        const climbInterest = c.interests.find((i) =>
-          /bouldering|rock climbing/i.test(i),
-        );
-        if (climbInterest) {
-          return `during ${climbInterest.toLowerCase()}, focused and mid-move`;
-        }
-        const fitnessInterest = c.interests.find((i) =>
-          /gym|yoga|running|cycling|skate|tennis|surfing|dance|salsa|pilates|barre|fitness/i.test(
-            i,
-          ),
-        );
-        if (fitnessInterest) {
-          return `during ${fitnessInterest.toLowerCase()}, focused and mid-motion`;
-        }
-        return "mid-workout, focused and in motion";
-      },
-      (c) => {
-        const fitnessInterest = c.interests.find((i) =>
-          /gym|yoga|running|cycling|skate|tennis|surfing|dance|salsa|pilates|barre|fitness|bouldering|rock climbing/i.test(
-            i,
-          ),
-        );
-        if (fitnessInterest) {
-          return `just paused during ${fitnessInterest.toLowerCase()}, breathing, a slight smile`;
-        }
-        return "pausing between sets, light sweat visible, relaxed focus";
-      },
-      () =>
-        "in athletic gear mid-movement, limbs blurred subtly, expression calm and focused",
-    ],
-    compositions: [
-      "three-quarter action framing, a hint of motion blur in limbs but face sharp",
-      "medium candid with athletic posture clear, equipment visible",
-      "tight three-quarter shot emphasizing focus and effort",
-    ],
-    lightings: [
-      "bright functional indoor lighting",
-      "daylight through large gym windows, soft shadows",
-      "warm early-morning sun for outdoor sport settings",
-    ],
-    styles: [
-      "sports-documentary feel, natural skin, minimal color grading",
-      "editorial fitness candid, muted color palette",
-      "honest action-lifestyle photo, 35mm feel",
-    ],
+    moment:
+      "Catching a breath after exercise, shoulders loose in indirect daylight.",
     interestAffinity: [
       "Gym",
       "Bouldering",
@@ -959,443 +754,125 @@ export const SHOWCASE_SCENES: ShowcaseScene[] = [
     ],
   },
   {
-    id: "mirror_selfie_full_body",
+    id: "doorstep_selfie",
     category: "selfie",
     boldness: "bold",
-    buildActions: [
-      () =>
-        "a casual full-body mirror selfie, everyday outfit, neutral confident posture",
-      () =>
-        "a mirror selfie on the way out the door, tote or jacket in hand, unhurried",
-      () => "a low-angle mirror selfie, one hip shifted, relaxed expression",
-    ],
-    compositions: [
-      "full-body mirror selfie, smartphone visible in one hand",
-      "three-quarter mirror selfie, phone partially in frame, subject slightly angled",
-      "straight-on full-body mirror selfie, balanced composition",
-    ],
-    lightings: [
-      "mixed warm room light and a slice of daylight",
-      "soft overhead diffused light, neutral color",
-      "warm lamp light complemented by a window just out of frame",
-    ],
-    styles: [
-      "honest smartphone mirror photo, realistic proportions",
-      "natural phone-camera look, mild grain, true-to-life color",
-      "slightly overexposed phone selfie, soft contrast",
-    ],
+    moment:
+      "A quick front-camera selfie on the doorstep before heading out, in bright shade. The phone stays outside the frame.",
   },
   {
     id: "cafe_food_candid",
     category: "indoor_cozy",
     boldness: "flirty",
-    buildActions: [
-      () =>
-        "holding a matcha or coffee cup mid-sip, shoulders relaxed and unhurried",
-      () =>
-        "reaching for a pastry on a small ceramic plate, hand and face both in frame",
-      () =>
-        "laughing softly at the table, both hands resting near a cortado and a small book",
-    ],
-    compositions: [
-      "close candid three-quarter framing, hands and face in frame",
-      "over-the-drink composition, cup in sharp foreground, face soft behind",
-      "medium tabletop shot, full breakfast setup visible but subject dominant",
-    ],
-    lightings: [
-      "soft window daylight",
-      "warm cafe pendant lights mixing with a cool window source",
-      "directional morning sun through blinds, gentle patterned shadow",
-    ],
-    styles: [
-      "lifestyle food-adjacent candid, 50mm at f/2.0",
-      "editorial cafe feel, warm but clean color grading",
-      "honest documentary-lifestyle frame, subtle grain",
-    ],
+    moment:
+      "Sitting opposite the camera at a neighborhood cafe, soft side light from the front window.",
+    interestAffinity: ["Coffee", "Matcha"],
   },
   {
     id: "getting_ready_candid",
     category: "selfie",
     boldness: "flirty",
-    buildActions: [
-      () =>
-        "pausing mid-getting-ready, fixing an earring or adjusting a jacket collar",
-      () => "tying back hair at a vanity, hands actively working",
-      () =>
-        "buttoning a shirt or cuff, caught in a small quiet moment of preparation",
-    ],
-    compositions: [
-      "chest-up candid, hands and vanity details visible",
-      "waist-up three-quarter framing, hands actively doing something",
-      "intimate tight frame, shoulders and face, warm reflections visible",
-    ],
-    lightings: [
-      "warm low-wattage lamp light with soft shadows",
-      "single directional warm light from one side",
-      "mixed warm lamp light and a slice of cool daylight",
-    ],
-    styles: [
-      "intimate candid, slight film grain, warm color palette",
-      "quiet lifestyle editorial, muted saturation",
-      "honest get-ready candid, 35mm feel",
-    ],
+    moment:
+      "Ready for dinner, pausing in a hallway with evening light spilling in from the next room.",
   },
   {
     id: "cozy_reading_indoor",
     category: "indoor_cozy",
     boldness: "casual",
-    buildActions: [
-      () => "curled up with a book or laptop, wrapped in an oversized sweater",
-      () =>
-        "sitting cross-legged on a couch, a hot drink balanced nearby, paperback open in lap",
-      () =>
-        "stretched out by a window with a book face-down on the thigh, quiet absorbed expression",
-    ],
-    compositions: [
-      "three-quarter lifestyle framing, cozy setting clearly visible",
-      "wide environmental shot with the subject anchored in a corner of frame",
-      "close candid, hands and page in sharp foreground, face softly in focus",
-    ],
-    lightings: [
-      "soft morning window light, gentle contrast",
-      "warm table lamp light with window daylight mixing",
-      "overcast afternoon light through sheer curtains",
-    ],
-    styles: [
-      "slow-living editorial, warm tones",
-      "quiet indoor documentary, muted palette",
-      "soft film feel, natural color, subtle grain",
-    ],
+    moment:
+      "Settled into the corner of a sofa during a reading break, overcast daylight through a side window.",
+    interestAffinity: ["Books", "Journaling"],
   },
   {
     id: "roadtrip_car",
     category: "travel",
     boldness: "casual",
-    buildActions: [
-      () =>
-        "in the passenger seat with sunglasses on, wind lightly moving the hair, soft smile",
-      () =>
-        "leaning against the open car door at a rest stop, horizon behind, relaxed pose",
-      () => "sitting on the hood at golden hour, legs crossed, soft smile",
-    ],
-    compositions: [
-      "chest-up candid from the driver-side angle",
-      "three-quarter environmental shot with car and landscape balanced",
-      "medium-wide shot, subject leaning on car, horizon centered low",
-    ],
-    lightings: [
-      "natural daylight through the windshield",
-      "late-afternoon warm sun flaring subtly on the edge of the frame",
-      "overcast travel-day light, even and soft",
-    ],
-    styles: [
-      "35mm road-trip film look, warm highlights",
-      "nostalgic travel editorial, slight grain, warm palette",
-      "honest road-trip candid, natural color",
-    ],
-    requireDaylight: true,
+    moment:
+      "Leaning against a parked car at a roadside overlook, soft afternoon daylight.",
+    interestAffinity: ["Road Trips", "Hiking"],
   },
   {
     id: "rooftop_event",
     category: "night_social",
     boldness: "flirty",
-    buildActions: [
-      () =>
-        "at a small rooftop dinner or party, drink in hand, mid-laugh with string lights behind",
-      () =>
-        "leaning on a rooftop railing at dusk, glass in hand, a private smile",
-      () =>
-        "mid-conversation at a rooftop gathering, face softly lit by bulb lights above",
-    ],
-    compositions: [
-      "chest-up candid, slightly elevated camera angle",
-      "three-quarter framing with string lights as bokeh in negative space",
-      "medium shot, subject side-lit with cityscape dim behind",
-    ],
-    lightings: [
-      "warm magic-hour ambient light plus small warm bulbs",
-      "cooling dusk sky with warm strand-light fill on the face",
-      "ambient night light with a single warm practical on the subject",
-    ],
-    styles: [
-      "film-look party candid, flattering skin tones",
-      "editorial night-social shot, fine grain",
-      "cinematic golden-to-blue-hour palette, warm highlights",
-    ],
+    moment:
+      "On a rooftop terrace after dinner with the last of the evening sky lighting the face.",
   },
   {
     id: "water_beach_dock",
     category: "travel",
     boldness: "bold",
-    buildActions: [
-      () =>
-        "sitting on the edge of a wooden dock or walking barefoot on wet sand",
-      () =>
-        "standing in shallow water with jeans rolled, relaxed as the waves move around their feet",
-      () =>
-        "on a rock near the water with legs tucked, hair catching the breeze",
-    ],
-    compositions: [
-      "full-body or three-quarter wide environmental shot",
-      "medium shot with water dominating half the frame, subject off-center",
-      "low-angle environmental composition, horizon line high in the frame",
-    ],
-    lightings: [
-      "soft golden-hour sun reflecting off the water",
-      "cool blue-hour light just after sunset",
-      "overcast coastal light, soft and even",
-    ],
-    styles: [
-      "editorial travel feel, natural tones, subtle film grain",
-      "quiet coastal editorial, muted palette",
-      "35mm seaside candid, warm highlights",
-    ],
+    moment:
+      "Walking along the waterfront in a light breeze, with even light from a cloudy sky.",
+    interestAffinity: ["Surfing", "Scuba Diving"],
     vibeAffinity: ["coastal", "clean-girl", "soft-minimal", "Y2K"],
-    requireDaylight: true,
   },
   {
     id: "farmers_market",
     category: "outdoor_urban",
     boldness: "casual",
-    buildActions: [
-      () =>
-        "browsing fresh produce at a market stall, holding a paper bag or bouquet",
-      () =>
-        "paying at a small stand, tote on shoulder, warm exchange with the vendor",
-      () =>
-        "walking between stalls with a loaf of bread sticking out of a canvas bag",
-    ],
-    compositions: [
-      "three-quarter candid, hands interacting with the environment",
-      "medium candid, market stall occupying one side of the frame",
-      "over-the-shoulder composition watching the subject move through the stalls",
-    ],
-    lightings: [
-      "bright mid-morning daylight with dappled shadows",
-      "soft overcast light, saturated produce color",
-      "warm late-morning sun cutting through market awnings",
-    ],
-    styles: [
-      "lifestyle documentary, warm natural color",
-      "editorial market candid, 35mm feel",
-      "honest weekend-morning palette, subtle grain",
-    ],
-    requireDaylight: true,
+    moment:
+      "Between stalls at a weekend produce market, in the shade of a canvas awning.",
+    interestAffinity: ["Farmers Markets", "Cooking"],
   },
   {
     id: "creative_workspace",
     category: "creative",
     boldness: "casual",
-    buildActions: [
-      () =>
-        "at a creative workspace mid-project, pen in hand or adjusting a camera",
-      () => "sketching on a pad at a cluttered desk, face relaxed and absorbed",
-      () =>
-        "tuning an instrument or adjusting a lens, hands clearly doing the work",
-    ],
-    compositions: [
-      "three-quarter candid, workspace clearly in frame",
-      "tighter medium shot, hands-and-face with tools in foreground",
-      "wider environmental shot showing the whole creative space",
-    ],
-    lightings: [
-      "soft directional window light",
-      "warm practical desk lamp light with one cool daylight source",
-      "cool even overhead light, quiet studio feel",
-    ],
-    styles: [
-      "quiet documentary portrait, muted palette",
-      "editorial creative lifestyle, honest color",
-      "soft studio candid, subtle grain",
-    ],
+    moment:
+      "Taking a break beside a workbench in a small studio, with daylight from a high window.",
   },
   {
     id: "with_pet",
     category: "indoor_cozy",
     boldness: "casual",
-    buildActions: [
-      () =>
-        "hanging out with a small dog or cat, mid-laugh as the pet nudges closer",
-      () => "sitting on the floor with a pet in the lap, both calm and content",
-      () => "playing gently with a pet, sharing a genuine amused moment",
-    ],
-    compositions: [
-      "chest-up candid, pet clearly visible in the frame",
-      "three-quarter framing, pet anchoring the lower third",
-      "intimate close candid, subject and pet both sharp",
-    ],
-    lightings: [
-      "soft natural daylight",
-      "warm morning light through sheer curtains",
-      "overcast afternoon light, gentle contrast",
-    ],
-    styles: [
-      "warm lifestyle candid, genuine expression",
-      "honest pet-moment editorial, subtle grain",
-      "soft indoor documentary, natural color",
-    ],
+    moment:
+      "Relaxing on the sofa with a sleeping cat on the back cushion, in soft morning light.",
   },
   {
     id: "bookstore_browse",
     category: "creative",
     boldness: "casual",
-    buildActions: [
-      () => "pulling a book from a tall shelf, expression curious",
-      () => "standing in a narrow aisle with an open book, face softly lit",
-      () =>
-        "at a small table in the bookstore with a pile of picks, half-smiling",
-    ],
-    compositions: [
-      "three-quarter candid, bookshelves filling the background",
-      "medium shot, subject in an aisle, corridor of books leading back",
-      "intimate chest-up frame with a book held softly in hand",
-    ],
-    lightings: [
-      "warm overhead practical light mixed with a window source",
-      "soft tungsten shelf lighting pooling on the face",
-      "cool indirect daylight from a front window",
-    ],
-    styles: [
-      "quiet indoor documentary, muted warm palette",
-      "editorial bookstore lifestyle, 35mm feel",
-      "soft film candid, fine grain",
-    ],
+    moment:
+      "Pausing near the window of a small bookshop, daylight on the face and shelves softly out of focus behind.",
+    interestAffinity: ["Books", "Reading"],
   },
   {
     id: "art_gallery_wander",
     category: "creative",
     boldness: "casual",
-    buildActions: [
-      () =>
-        "standing slightly off-center in a bright gallery, taking in the artwork",
-      () =>
-        "reading a small wall label next to an artwork, expression thoughtful",
-      () => "crossing between rooms in a gallery, doorway framing the subject",
-    ],
-    compositions: [
-      "wide environmental portrait, architecture anchoring both sides",
-      "medium three-quarter candid with an artwork visible in the frame",
-      "tight chest-up shot with the gallery wall as clean negative space",
-    ],
-    lightings: [
-      "soft even gallery lighting, neutral color",
-      "directional spot light from above, slight shadow on one side",
-      "cool museum daylight through a clerestory window",
-    ],
-    styles: [
-      "quiet editorial portrait, clean color grade",
-      "minimal gallery-lifestyle feel, honest palette",
-      "soft documentary candid, subtle grain",
-    ],
+    moment:
+      "Stepping into a quiet gallery room, with soft skylight reflected off the pale walls.",
+    interestAffinity: ["Art", "Film Photography"],
   },
   {
     id: "kitchen_cooking",
     category: "indoor_cozy",
     boldness: "casual",
-    buildActions: [
-      () => "mid-cook at the stove, wooden spoon in hand, steam rising softly",
-      () => "chopping vegetables on a wooden board, unhurried, small smile",
-      () => "plating a simple dish at the counter, face calm and focused",
-    ],
-    compositions: [
-      "three-quarter candid, hands and cooking surface clearly in frame",
-      "medium tabletop shot with ingredients and the subject",
-      "over-the-shoulder composition watching the subject cook",
-    ],
-    lightings: [
-      "soft morning window light mixed with warm overhead",
-      "warm practical light from under-cabinet sources",
-      "late-afternoon light cutting across the counter",
-    ],
-    styles: [
-      "slow-living lifestyle editorial, warm palette",
-      "honest home-cooking documentary, 35mm feel",
-      "soft indoor candid, natural color, subtle grain",
-    ],
+    moment:
+      "Leaning back against the kitchen counter while dinner cooks, lit by a window to one side.",
+    interestAffinity: ["Cooking", "Baking Sourdough"],
   },
   {
     id: "train_window",
     category: "travel",
     boldness: "casual",
-    buildActions: [
-      () =>
-        "seated by a train window with one hand resting on the sill, softly smiling",
-      () =>
-        "reading a paperback at a window seat on a train, landscape blurred past",
-      () =>
-        "listening to music on a train, a small journal on the table, relaxed and absorbed",
-    ],
-    compositions: [
-      "waist-up candid, window filling the frame behind",
-      "three-quarter seated shot from across the aisle",
-      "close chest-up frame with the window reflection subtly doubled",
-    ],
-    lightings: [
-      "natural daylight through the train window",
-      "soft overcast daylight diffused by the glass",
-      "late-afternoon warm sun flickering across the subject",
-    ],
-    styles: [
-      "quiet travel documentary, 35mm feel",
-      "soft film editorial, gentle grain",
-      "honest transit candid, natural color",
-    ],
-    requireDaylight: true,
+    moment:
+      "Seated across from the photographer on a train, passing fields blurred outside in daylight.",
   },
   {
     id: "picnic_park",
     category: "outdoor_urban",
     boldness: "flirty",
-    buildActions: [
-      () =>
-        "on a picnic blanket with a small spread of food, mid-laugh with someone off-frame",
-      () =>
-        "leaning back on hands on the grass, face tilted up toward soft sun",
-      () => "cross-legged on a blanket, paperback in lap, relaxed park moment",
-    ],
-    compositions: [
-      "three-quarter environmental shot, blanket and food anchoring the lower third",
-      "wider candid showing the whole picnic setup",
-      "chest-up candid with grass filling negative space",
-    ],
-    lightings: [
-      "dappled afternoon light through the trees",
-      "warm golden-hour sun backlighting the subject",
-      "soft overcast daylight, saturated greens",
-    ],
-    styles: [
-      "35mm park-lifestyle candid, warm palette",
-      "editorial picnic feel, natural color, subtle grain",
-      "slow-living outdoor documentary",
-    ],
-    requireDaylight: true,
+    moment:
+      "Sitting on a picnic blanket in the shade, with a sunlit lawn in the distance.",
   },
   {
     id: "dance_studio_class",
     category: "activity",
     boldness: "bold",
-    buildActions: [
-      () =>
-        "mid-dance move in a studio, limbs softly blurred, expression focused",
-      () =>
-        "resting between rounds of practice, water bottle in hand, soft smile",
-      () => "stretching at a ballet barre or yoga mat, calm and centered",
-    ],
-    compositions: [
-      "three-quarter action framing, motion blur subtle, face sharp",
-      "wider environmental shot, mirror doubling the subject softly",
-      "medium candid, studio space clearly readable",
-    ],
-    lightings: [
-      "bright even daylight through large studio windows",
-      "mixed overhead warm and cool light, soft shadows",
-      "warm afternoon sun cutting diagonally across the floor",
-    ],
-    styles: [
-      "sports-documentary feel, natural skin tones",
-      "quiet movement editorial, muted palette",
-      "honest studio candid, 35mm feel",
-    ],
+    moment:
+      "Cooling down between songs in a dance studio, tall windows giving soft side light.",
     interestAffinity: [
       "Salsa Dancing",
       "Yoga",
@@ -1409,55 +886,23 @@ export const SHOWCASE_SCENES: ShowcaseScene[] = [
     id: "street_night_city",
     category: "night_social",
     boldness: "flirty",
-    buildActions: [
-      () =>
-        "walking along a lit street at night, hands in pockets, relaxed stride",
-      () =>
-        "standing near a crosswalk under a warm streetlight, soft half-smile",
-      () => "leaning on a brick wall in a lit alley, relaxed posture",
-    ],
-    compositions: [
-      "waist-up candid, streetlights as bokeh in negative space",
-      "medium-wide environmental shot, subject centered on the pavement",
-      "three-quarter framing with warm shop signage softly visible",
-    ],
-    lightings: [
-      "warm streetlight with cool ambient night sky",
-      "mixed neon and tungsten, soft highlights on face",
-      "low-key ambient night light with one warm practical source",
-    ],
-    styles: [
-      "cinematic night-street feel, subtle grain",
-      "editorial urban-night candid, moody warm-cool contrast",
-      "35mm night photo, honest low-light skin tones",
-    ],
+    moment:
+      "Waiting on a sidewalk after dark, face lit by light spilling from a restaurant window.",
   },
   {
     id: "record_shop_vintage",
     category: "creative",
     boldness: "casual",
-    buildActions: [
-      () => "flipping through records at a record shop, focused and unhurried",
-      () => "pulling a record half out of its sleeve, studying the cover",
-      () =>
-        "at the listening station in a record shop, one headphone pressed to an ear",
+    moment:
+      "Listening to music in a neighborhood record shop, window light on the face and soft rows of vinyl behind.",
+    interestAffinity: [
+      "Vinyl",
+      "Vinyl Records",
+      "Music",
+      "Live Music",
+      "Record Collecting",
+      "Concerts",
     ],
-    compositions: [
-      "three-quarter candid, record crates filling the foreground",
-      "medium shot, subject with record in hand, shop softly out of focus",
-      "chest-up frame with album art visible in the lower third",
-    ],
-    lightings: [
-      "warm overhead practical light, soft shadows",
-      "tungsten shop lighting mixing with one window source",
-      "cool diffuse daylight through a front window",
-    ],
-    styles: [
-      "quiet lifestyle editorial, warm palette",
-      "documentary-style candid, 35mm feel",
-      "soft film grain, honest color",
-    ],
-    interestAffinity: ["Vinyl", "Music", "Record Collecting", "Concerts"],
   },
 ];
 

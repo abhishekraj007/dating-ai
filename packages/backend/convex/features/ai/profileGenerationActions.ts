@@ -33,7 +33,6 @@ import {
 } from "./profileGen/candidate";
 import {
   buildCanonicalSubjectDescriptor,
-  buildShowcaseSubjectDescriptor,
   sampleAppearanceProfile,
 } from "./profileGen/appearance";
 import {
@@ -161,8 +160,7 @@ export const runSystemProfileGeneration = internalAction({
       );
 
       // In reference mode, the LLM-provided descriptor replaces the
-      // computed one, keeping all image prompts visually anchored to
-      // the reference photo's style.
+      // computed one for the avatar. Showcases use the resulting photo.
       const isReferenceMode = Boolean(args.referenceSubjectDescriptor);
 
       const existingProfiles = (await ctx.runQuery(
@@ -313,15 +311,10 @@ export const runSystemProfileGeneration = internalAction({
         return { success: true, jobId, paused: true };
       }
 
-      const showcaseSubjectDescriptor = isReferenceMode
-        ? subjectDescriptor
-        : buildShowcaseSubjectDescriptor(candidate, appearance);
-
       const { createdProfileId } = await runShowcaseAndPersistStage(ctx, {
         jobId,
         candidate,
         appearance,
-        subjectDescriptor: showcaseSubjectDescriptor,
         avatarImageKey,
         selectedGender,
         attempts,
@@ -469,19 +462,10 @@ export const continueShowcaseAndPersistAction = internalAction({
     const stepModels = (job.progress?.stepModels ?? []) as StepModelEntry[];
 
     try {
-      const previewIsReferenceMode = Boolean(job.preview.isReferenceMode);
-      const showcaseSubjectDescriptor = previewIsReferenceMode
-        ? job.preview.subjectDescriptor
-        : buildShowcaseSubjectDescriptor(
-            job.preview.candidate,
-            job.preview.appearance,
-          );
-
       const { createdProfileId } = await runShowcaseAndPersistStage(ctx, {
         jobId: args.jobId,
         candidate: job.preview.candidate,
         appearance: job.preview.appearance,
-        subjectDescriptor: showcaseSubjectDescriptor,
         avatarImageKey: job.preview.avatarImageKey,
         selectedGender: job.selectedGender ?? job.preview.candidate.gender,
         attempts: job.attempts ?? 1,
@@ -578,7 +562,6 @@ function compactProfileText(value: unknown, maxLength: number): string {
 function buildAdminShowcaseInputs(profile: AdminShowcaseProfile): {
   candidate: ProfileCandidate;
   appearance: AppearanceProfile;
-  subjectDescriptor: string;
 } {
   const age =
     typeof profile.age === "number" && profile.age >= 18 ? profile.age : 25;
@@ -633,28 +616,34 @@ function buildAdminShowcaseInputs(profile: AdminShowcaseProfile): {
     eyes: "same eyes as the reference image",
     skinTone: "same skin tone as the reference image",
     build: "same body type as the reference image",
-    outfit: "stylish contemporary outfit",
+    outfit: "",
     signatureStyle: "premium dating profile style",
     vibe: "confident",
     cityArchetype: location,
   };
 
-  const subjectDescriptor =
-    `the same adult ${profile.gender} from the reference image, ` +
-    `around ${age}, ${occupation.toLowerCase()}`;
-
-  return { candidate, appearance, subjectDescriptor };
+  return { candidate, appearance };
 }
 
 async function generateAdminShowcasePrompt(
   profile: AdminShowcaseProfile,
+  referenceImageUrl: string,
   promptSuggestion?: string,
 ): Promise<string> {
-  const { candidate, appearance, subjectDescriptor } =
-    buildAdminShowcaseInputs(profile);
+  const { candidate, appearance } = buildAdminShowcaseInputs(profile);
+  const gallery = profile.profileImageKeys ?? [];
+  // Bound vision input and skip the avatar if it was promoted from the gallery.
+  const recentKeys = gallery
+    .filter((key) => key !== profile.avatarImageKey)
+    .slice(-3);
+  const recentUrls = await Promise.all(recentKeys.map((key) => r2.getUrl(key)));
   const slotPrompt = (
-    await generateShowcasePrompts(candidate, appearance, subjectDescriptor, 1, {
+    await generateShowcasePrompts(candidate, appearance, 1, {
       promptSuggestion,
+      gallery: {
+        imageUrls: [referenceImageUrl, ...recentUrls],
+        gallerySize: gallery.length,
+      },
       onVignetteError: (error) => {
         console.warn(
           "[admin-showcase-generation] Vignette generation threw; falling back to baseline showcase prompt.",
@@ -697,7 +686,11 @@ export const adminGenerateMoreShowcaseImage = action({
     }
 
     const referenceImageUrl = await r2.getUrl(profile.avatarImageKey);
-    const prompt = await generateAdminShowcasePrompt(profile, promptSuggestion);
+    const prompt = await generateAdminShowcasePrompt(
+      profile,
+      referenceImageUrl,
+      promptSuggestion,
+    );
     const imageKey = await createAndStoreGeneratedImage(
       ctx,
       prompt,
@@ -722,8 +715,7 @@ export const adminGenerateMoreShowcaseImage = action({
 
 /**
  * Analyze a reference photo using a vision model.
- * Returns a subject descriptor for image generation (the consistency anchor
- * reused across avatar + showcase prompts) and suggested profile fields.
+ * Returns a subject descriptor for avatar generation and suggested profile fields.
  * The descriptor describes a NEW character inspired by the photo's style —
  * similar look but a subtly different face.
  */

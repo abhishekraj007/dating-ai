@@ -101,49 +101,19 @@ export type ShowcaseSlotPrompt = {
 
 // --- Showcase scene planning ---
 
-export type ShowcaseCategory =
-  | "indoor_cozy"
-  | "outdoor_urban"
-  | "social"
-  | "activity"
-  | "travel"
-  | "creative"
-  | "night_social"
-  | "selfie";
+export const SHOWCASE_GAZES = ["camera", "left", "down", "right"] as const;
+export type ShowcaseGaze = (typeof SHOWCASE_GAZES)[number];
 
-/**
- * A resolved per-slot plan: the scene has been picked and every variation axis
- * (action / setting / composition / lighting / style / pose / accent prop /
- * season / time-of-day) has been sampled. The LLM vignette step sees this plan
- * and produces a bespoke vignette for each slot; the prompt builder then
- * splices the vignette fields back into this baseline template.
- */
 export type ShowcaseSlotPlan = {
   sceneId: string;
-  category: ShowcaseCategory;
-  action: string;
-  setting: string;
-  composition: string;
-  lighting: string;
-  style: string;
-  poseDirective: string;
-  accentProp: string;
-  season: string;
-  timeOfDay: string;
-  requireDaylight?: boolean;
+  moment: string;
+  framing: string;
+  gaze?: ShowcaseGaze;
+  outfitSuggestion?: string;
 };
 
-/**
- * LLM-authored per-slot variation. All fields are optional so we can gracefully
- * fall back to the `ShowcaseSlotPlan` baseline when the LLM call fails or the
- * model omits a field.
- */
 export type SceneVignette = {
-  action?: string;
-  settingDetail?: string;
-  prop?: string;
-  outfit?: string;
-  wardrobeAccent?: string;
-  emotionalBeat?: string;
-  timeOfDay?: string;
+  settingDetail: string;
+  outfit: string;
+  recentGazes?: ShowcaseGaze[];
 };

@@ -1,31 +1,42 @@
 import {
   type ShowcaseScene,
-  SHOWCASE_ACCENT_PROPS,
   SHOWCASE_MAX_COUNT,
   SHOWCASE_MIN_COUNT,
   SHOWCASE_SCENES,
-  SHOWCASE_SEASONS,
-  SHOWCASE_TIMES_OF_DAY,
 } from "../profileGenerationData";
 import type {
   AppearanceProfile,
   ProfileCandidate,
   SceneVignette,
+  ShowcaseGaze,
   ShowcaseSlotPlan,
   ShowcaseSlotPrompt,
 } from "./types";
 import { buildShowcasePromptFromPlan } from "./prompts";
-import { randomItem, shuffle } from "./textUtils";
+import { shuffle } from "./textUtils";
 import { generateShowcaseVignettes } from "./vignettes";
 
-type ShowcasePromptOptions = {
+type GenerateShowcasePromptOptions = {
   promptSuggestion?: string;
-};
-
-type GenerateShowcasePromptOptions = ShowcasePromptOptions & {
+  gallery?: { imageUrls: string[]; gallerySize: number };
   excludeIds?: Set<string>;
   onVignetteError?: (error: unknown) => void;
 };
+
+// Distinct upper-body silhouettes stay visible even in a tight portrait.
+// This also gives consecutive admin clicks different outfits without a planner.
+const ADMIN_OUTFITS = [
+  "a sky-blue linen button-down with rolled sleeves",
+  "a burgundy ribbed mock-neck sweater",
+  "a light denim jacket over a white crew-neck tee",
+  "a cream short-sleeve knit polo with a folded collar",
+  "a forest-green zip hoodie over a cotton tee",
+  "a rust long-sleeve waffle-knit henley",
+  "a navy blazer with narrow lapels over an ivory shirt",
+  "a soft grey V-neck cardigan with large buttons",
+  "a white and blue striped boat-neck pullover",
+  "a sand-colored canvas chore jacket with patch pockets",
+];
 
 /**
  * Soft per-category cap: a single profile's grid should never feel clustered.
@@ -42,59 +53,31 @@ const CATEGORY_SOFT_CAP = 1;
  */
 const BOLD_FLIRTY_MIN_RATIO = 0.4;
 
-type ShowcasePoseVariant = {
-  id: string;
-  directive: string;
-};
-
-/**
- * The reference image anchors identity, but it also strongly anchors the
- * subject's head angle and eye line unless the new pose is concrete. Each
- * gallery gets a shuffled, non-repeating subset so the model has an explicit
- * target instead of the vague instruction to "be different".
- */
-const SHOWCASE_POSE_VARIANTS: ShowcasePoseVariant[] = [
-  {
-    id: "direct-camera",
-    directive:
-      "Face the camera with a relaxed direct gaze into the lens; keep the head level, shoulders slightly angled, and expression natural.",
-  },
-  {
-    id: "three-quarter-viewer-left",
-    directive:
-      "Turn the face about 30 degrees toward the viewer's left (the subject's right); look just past the lens in that same direction and keep both eyes visible.",
-  },
-  {
-    id: "three-quarter-viewer-right",
-    directive:
-      "Turn the face about 30 degrees toward the viewer's right (the subject's left); look just past the lens in that same direction and keep both eyes visible.",
-  },
-  {
-    id: "down-at-prop",
-    directive:
-      "Keep the face mostly toward the camera, lower the chin slightly, and look at the hands or scene prop with a naturally absorbed expression.",
-  },
-  {
-    id: "over-shoulder",
-    directive:
-      "Turn the torso slightly away and look back over one shoulder toward the camera; make the head and shoulders form a natural over-the-shoulder pose.",
-  },
-  {
-    id: "up-toward-light",
-    directive:
-      "Tilt the head slightly upward toward the light and look above the camera line; keep the jaw relaxed and avoid a full profile.",
-  },
-  {
-    id: "side-conversation",
-    directive:
-      "Turn the head about 25 degrees toward the viewer's right as if listening to someone off-frame; let the eyes follow that person and keep the expression relaxed.",
-  },
-  {
-    id: "natural-profile",
-    directive:
-      "Use a natural three-quarter profile toward the viewer's left, with the nose pointing left and the gaze following the scene; keep facial features undistorted.",
-  },
+// Keep crop and expression independent of the direction chosen for the shot.
+const SHOWCASE_FRAMINGS = [
+  "Chest-up at eye level with a small, easy smile.",
+  "Waist-up, just starting to laugh.",
+  "Head and shoulders just off center, a thoughtful expression.",
+  "From mid-thigh up, shoulders angled and a confident smile.",
+  "Chest-up, listening with a hint of amusement.",
+  "Waist-up with space to one side, relaxed just after a laugh.",
 ];
+
+const CANDID_GAZES = ["left", "down", "right"] as const;
+
+function gazeForSlot(index: number): ShowcaseGaze {
+  if (index % 2 === 0) return "camera";
+  return CANDID_GAZES[Math.floor(index / 2) % CANDID_GAZES.length];
+}
+
+function nextGalleryGaze(size: number, recent: ShowcaseGaze[]): ShowcaseGaze {
+  if (!recent.length) return gazeForSlot(size);
+  // Prefer what was actually rendered over what the previous prompt requested.
+  if (recent[recent.length - 1] !== "camera") return "camera";
+  const next = gazeForSlot(size);
+  if (next !== "camera" && !recent.includes(next)) return next;
+  return CANDID_GAZES.find((gaze) => !recent.includes(gaze)) ?? "camera";
+}
 
 function isBoldOrFlirty(scene: ShowcaseScene): boolean {
   return scene.boldness === "bold" || scene.boldness === "flirty";
@@ -155,6 +138,12 @@ export function pickShowcaseScenes(
     ...shuffle(filterPet(rest)),
   ];
 
+  // Single admin additions have no previous scene IDs. Mix in other settings
+  // so a single matching hobby doesn't force every addition into the same place.
+  if (count === 1 && excludeIds.size === 0 && Math.random() < 0.5) {
+    return shuffle(ordered).slice(0, 1);
+  }
+
   // First pass: respect the per-category soft cap.
   const categoryCounts = new Map<string, number>();
   const selected: ShowcaseScene[] = [];
@@ -187,7 +176,7 @@ export function pickShowcaseScenes(
   // where the user sees "extra" shots) with the best available flirty/bold
   // scenes from the rest of the pool. Retries (excludeIds non-empty) are
   // exempted — the retry path just needs *a* valid scene.
-  if (excludeIds.size === 0) {
+  if (count > 1 && excludeIds.size === 0) {
     return enforceBoldFlirtyFloor(finalSelection, pool, count);
   }
   return finalSelection;
@@ -226,8 +215,13 @@ function enforceBoldFlirtyFloor(
   ) {
     const current = replacements[i];
     if (current?.boldness === "casual") {
-      const next = available.shift();
-      if (!next) break;
+      const nextIndex = available.findIndex(
+        (scene) =>
+          scene.category === current.category ||
+          !replacements.some((item) => item.category === scene.category),
+      );
+      if (nextIndex === -1) continue;
+      const [next] = available.splice(nextIndex, 1);
       replacements[i] = next;
       needed -= 1;
     }
@@ -243,42 +237,6 @@ export function randomShowcaseCount(): number {
   );
 }
 
-/**
- * Samples the scene's variation arrays and rolls a non-repeating pose, accent
- * prop, season, and time-of-day. Produces a fully-resolved
- * `ShowcaseSlotPlan` that can later be enriched by an LLM vignette.
- */
-function sampleSlotPlan(
-  scene: ShowcaseScene,
-  candidate: ProfileCandidate,
-  poseVariant: ShowcasePoseVariant,
-): ShowcaseSlotPlan {
-  const actionBuilder = randomItem(scene.buildActions) ?? scene.buildActions[0];
-  const action = actionBuilder({ interests: candidate.interests });
-  return {
-    sceneId: scene.id,
-    category: scene.category,
-    action,
-    setting: scene.settings?.length
-      ? (randomItem(scene.settings) ?? scene.settings[0] ?? "")
-      : "",
-    composition: randomItem(scene.compositions) ?? scene.compositions[0] ?? "",
-    lighting: randomItem(scene.lightings) ?? scene.lightings[0] ?? "",
-    style: randomItem(scene.styles) ?? scene.styles[0] ?? "",
-    poseDirective: poseVariant.directive,
-    accentProp: randomItem(SHOWCASE_ACCENT_PROPS) ?? "",
-    season: randomItem(SHOWCASE_SEASONS) ?? "",
-    timeOfDay: randomItem(SHOWCASE_TIMES_OF_DAY) ?? "",
-    requireDaylight: scene.requireDaylight,
-  };
-}
-
-/**
- * Builds a list of fully-resolved `ShowcaseSlotPlan`s. This is the step where
- * we decide "what goes in each slot" but we don't yet have an LLM vignette
- * attached; callers can either pass the plans to `generateShowcaseVignettes`
- * for enrichment or skip straight to `materializeSlotPrompts`.
- */
 export function planShowcaseSlots(
   candidate: ProfileCandidate,
   appearance: AppearanceProfile,
@@ -286,13 +244,16 @@ export function planShowcaseSlots(
   excludeIds: Set<string> = new Set(),
 ): ShowcaseSlotPlan[] {
   const scenes = pickShowcaseScenes(candidate, appearance, count, excludeIds);
-  const poseVariants = shuffle(SHOWCASE_POSE_VARIANTS);
-  return scenes.map((scene, index) => {
-    const poseVariant =
-      poseVariants[index % poseVariants.length] ??
-      randomItem(SHOWCASE_POSE_VARIANTS);
-    return sampleSlotPlan(scene, candidate, poseVariant);
-  });
+  const framings = shuffle(SHOWCASE_FRAMINGS);
+  return scenes.map((scene, index) => ({
+    sceneId: scene.id,
+    moment: scene.moment,
+    gaze: gazeForSlot(index),
+    framing:
+      scene.id === "doorstep_selfie"
+        ? "Close selfie from just above eye level, a playful smile."
+        : framings[index % framings.length],
+  }));
 }
 
 /**
@@ -303,54 +264,55 @@ export function planShowcaseSlots(
 export function materializeSlotPrompts(
   plans: ShowcaseSlotPlan[],
   candidate: ProfileCandidate,
-  appearance: AppearanceProfile,
-  subjectDescriptor: string,
   vignettes: Array<SceneVignette | null | undefined> = [],
-  options: ShowcasePromptOptions = {},
 ): ShowcaseSlotPrompt[] {
   return plans.map((plan, index) => ({
     sceneId: plan.sceneId,
-    prompt: buildShowcasePromptFromPlan(
-      plan,
-      candidate,
-      appearance,
-      subjectDescriptor,
-      vignettes[index] ?? null,
-      options.promptSuggestion,
-    ),
+    prompt: buildShowcasePromptFromPlan(plan, candidate, vignettes[index]),
   }));
 }
 
 export async function generateShowcasePrompts(
   candidate: ProfileCandidate,
   appearance: AppearanceProfile,
-  subjectDescriptor: string,
   count: number,
   options: GenerateShowcasePromptOptions = {},
 ): Promise<ShowcaseSlotPrompt[]> {
-  const plans = planShowcaseSlots(
-    candidate,
-    appearance,
-    count,
-    options.excludeIds ?? new Set(),
-  );
+  // An admin's single-photo brief replaces the random scene, including on fallback.
+  const suggestion = options.promptSuggestion?.trim();
+  const plans: ShowcaseSlotPlan[] =
+    suggestion && count === 1
+      ? [{ sceneId: "custom", moment: suggestion, framing: "" }]
+      : planShowcaseSlots(candidate, appearance, count, options.excludeIds);
+
+  if (options.gallery && plans.length === 1) {
+    const offset = candidate.username.charCodeAt(0);
+    plans[0].outfitSuggestion =
+      ADMIN_OUTFITS[
+        (offset + options.gallery.gallerySize) % ADMIN_OUTFITS.length
+      ];
+  }
 
   let vignettes: Array<SceneVignette | null> = [];
   try {
-    vignettes = await generateShowcaseVignettes(candidate, appearance, plans);
+    vignettes = await generateShowcaseVignettes(
+      candidate,
+      appearance,
+      plans,
+      options.gallery?.imageUrls,
+    );
   } catch (error) {
     options.onVignetteError?.(error);
     vignettes = plans.map(() => null);
   }
 
-  return materializeSlotPrompts(
-    plans,
-    candidate,
-    appearance,
-    subjectDescriptor,
-    vignettes,
-    { promptSuggestion: options.promptSuggestion },
-  );
+  if (options.gallery && plans.length === 1 && !suggestion) {
+    plans[0].gaze = nextGalleryGaze(
+      options.gallery.gallerySize,
+      vignettes[0]?.recentGazes ?? [],
+    );
+  }
+  return materializeSlotPrompts(plans, candidate, vignettes);
 }
 
 /**
@@ -361,18 +323,9 @@ export async function generateShowcasePrompts(
 export function buildShowcasePrompts(
   candidate: ProfileCandidate,
   appearance: AppearanceProfile,
-  subjectDescriptor: string,
   count: number,
   excludeIds: Set<string> = new Set(),
-  options: ShowcasePromptOptions = {},
 ): ShowcaseSlotPrompt[] {
   const plans = planShowcaseSlots(candidate, appearance, count, excludeIds);
-  return materializeSlotPrompts(
-    plans,
-    candidate,
-    appearance,
-    subjectDescriptor,
-    [],
-    options,
-  );
+  return materializeSlotPrompts(plans, candidate);
 }
