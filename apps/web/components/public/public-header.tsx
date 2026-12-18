@@ -14,6 +14,7 @@ import {
 } from "@/lib/public-segments";
 import { cn } from "@/lib/utils";
 import { useDiscoverPreferences } from "@/hooks/use-discover-preferences";
+import { DISABLE_WEB_LOGIN } from "@/lib/web-payment";
 import Image from "next/image";
 
 export function PublicHeader() {
@@ -49,7 +50,6 @@ export function PublicHeader() {
                 alt="FeelAI logo"
                 width={32}
                 height={32}
-                priority
                 loading="eager"
               />
               <span className="text-lg font-bold italic">FEELAI</span>
@@ -94,7 +94,7 @@ export function PublicHeader() {
           ) : null}
 
           <div className="flex shrink-0 items-center gap-2">
-            {!isLoading && isAuthenticated ? (
+            {!DISABLE_WEB_LOGIN && !isLoading && isAuthenticated ? (
               <PublicBillingActions variant="header" />
             ) : null}
             <PublicHeaderAccountMenu placement="header" />

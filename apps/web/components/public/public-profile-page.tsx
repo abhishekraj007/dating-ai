@@ -47,7 +47,7 @@ export function buildPublicProfileFaqs(
     },
     {
       question: `How do I start chatting with ${profile.name}?`,
-      answer: `Click the Chat button to sign in or create a free account and begin your private conversation.`,
+      answer: `Download the FeelChat iPhone app from the App Store to begin your private conversation.`,
     },
   ];
 }
@@ -187,7 +187,7 @@ export function PublicProfilePage({
 
       {/* Gallery Section */}
       {profile.profileImageKeys && profile.profileImageKeys.length > 0 ? (
-        <section className="space-y-4">
+        <section className="space-y-4 [content-visibility:auto] [contain-intrinsic-size:auto_500px]">
           <h2 className="text-xl font-semibold tracking-tight md:text-2xl">
             Gallery
           </h2>
@@ -204,7 +204,7 @@ export function PublicProfilePage({
                   placeholderImageUrl={placeholderImageUrl}
                   profileId={profile._id}
                   profileName={profile.name}
-                  sizes="(max-width: 768px) 50vw, (max-width: 1280px) 50vw, 33vw"
+                  sizes="(max-width: 768px) 50vw, (max-width: 1280px) 33vw, 25vw"
                 />
               </div>
             ))}
@@ -213,7 +213,7 @@ export function PublicProfilePage({
       ) : null}
 
       {/* Profile Questions & Answers */}
-      <section className="space-y-4">
+      <section className="space-y-4 [content-visibility:auto] [contain-intrinsic-size:auto_320px]">
         <h2 className="text-xl font-semibold tracking-tight md:text-2xl">
           Questions about {profile.name}
         </h2>
@@ -236,7 +236,7 @@ export function PublicProfilePage({
 
       {/* Related Companions */}
       {relatedProfiles.length > 0 ? (
-        <section className="space-y-4">
+        <section className="space-y-4 [content-visibility:auto] [contain-intrinsic-size:auto_500px]">
           <div className="flex items-center justify-between">
             <div>
               <h2 className="text-xl font-semibold tracking-tight md:text-2xl">

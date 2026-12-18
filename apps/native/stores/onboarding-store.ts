@@ -34,6 +34,7 @@ interface OnboardingState {
   pendingChatId: string | null;
   guestOnboardingDone: boolean;
   forceAuthRedirect: boolean;
+  pendingOnboardingPaywall: boolean;
 
   setGenderPreference: (gender: GenderPreference) => void;
   setAppLanguage: (language: AppLanguage) => void;
@@ -42,6 +43,7 @@ interface OnboardingState {
   setPendingChatId: (id: string | null) => void;
   setGuestOnboardingDone: (done: boolean) => void;
   setForceAuthRedirect: (value: boolean) => void;
+  setPendingOnboardingPaywall: (value: boolean) => void;
   reset: () => void;
   clearAll: () => void;
 }
@@ -54,6 +56,7 @@ const initialState = {
   pendingChatId: null as string | null,
   guestOnboardingDone: false,
   forceAuthRedirect: false,
+  pendingOnboardingPaywall: false,
 };
 
 export const useOnboardingStore = create<OnboardingState>()(
@@ -68,12 +71,15 @@ export const useOnboardingStore = create<OnboardingState>()(
       setPendingChatId: (id) => set({ pendingChatId: id }),
       setGuestOnboardingDone: (done) => set({ guestOnboardingDone: done }),
       setForceAuthRedirect: (value) => set({ forceAuthRedirect: value }),
+      setPendingOnboardingPaywall: (value) =>
+        set({ pendingOnboardingPaywall: value }),
       reset: () =>
         set((state) => ({
           ...initialState,
           guestOnboardingDone: true,
           pendingChatId: state.pendingChatId,
           forceAuthRedirect: state.forceAuthRedirect,
+          pendingOnboardingPaywall: state.pendingOnboardingPaywall,
         })),
       clearAll: () =>
         set((state) => ({

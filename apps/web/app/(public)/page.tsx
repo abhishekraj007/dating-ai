@@ -6,7 +6,7 @@ import { getInitialPublicProfiles } from "@/lib/public-profiles.server";
 import { buildHomeStructuredData } from "@/lib/public-structured-data";
 import { getSiteUrl } from "@/lib/site";
 
-export const revalidate = 60;
+export const revalidate = 300;
 
 const HOME_TITLE = "FeelAI - AI Girlfriend & AI Boyfriend Chat";
 const HOME_DESCRIPTION =

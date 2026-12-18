@@ -26,7 +26,12 @@ export async function PublicSeoPageRoute({
 }) {
   const config = getPublicSeoPageConfig(slug);
   const siteUrl = getSiteUrl();
-  const profiles = await getInitialPublicProfiles(config.segment, 10);
+  const profiles = await getInitialPublicProfiles(
+    config.segment,
+    10,
+    undefined,
+    3600,
+  );
   const pageUrl = `${siteUrl}${config.path}`;
 
   return (

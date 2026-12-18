@@ -186,7 +186,10 @@ export const claimDailyCheckIn = mutation({
         ? (profile.currentStreak ?? 0) + 1
         : 1;
     const longestStreak = Math.max(profile.longestStreak ?? 0, nextStreak);
-    const rewardCredits = getCheckInRewardForStreak(nextStreak);
+    const rewardCredits = getCheckInRewardForStreak(
+      nextStreak,
+      Boolean(profile.isPremium),
+    );
     const newCredits = currentCredits + rewardCredits;
 
     await ctx.db.patch(profile._id, {

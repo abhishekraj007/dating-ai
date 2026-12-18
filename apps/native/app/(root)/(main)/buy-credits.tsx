@@ -1,11 +1,12 @@
 import { Button, Spinner, useThemeColor } from "heroui-native";
 import { useEffect, useState } from "react";
 import { ScrollView, Text, View, Pressable } from "react-native";
-import { Coins, Check, Sparkles, Zap } from "lucide-react-native";
+import { Coins, Check, Crown, Sparkles, Zap } from "lucide-react-native";
 import { usePurchases } from "@/contexts/purchases-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { PurchasesStoreProduct } from "react-native-purchases";
 import { useTranslation } from "@/hooks/use-translation";
+import { useCredits } from "@/hooks/dating/useCredits";
 import Animated, {
   FadeInDown,
   FadeInUp,
@@ -31,14 +32,15 @@ export default function BuyCreditsScreen() {
   const mutedColor = useThemeColor("muted");
 
   const router = useRouter();
-  const { creditPackages, isLoading, purchaseStoreProduct } = usePurchases();
+  const { creditPackages, isLoading, purchaseStoreProduct, presentPaywall } =
+    usePurchases();
+  const { isPremium } = useCredits();
   const [selectedProduct, setSelectedProduct] =
     useState<PurchasesStoreProduct>();
   const [isPurchasing, setIsPurchasing] = useState(false);
 
   const sortedPackages = [...creditPackages].sort((a, b) => a.price - b.price);
-  const popularIndex =
-    sortedPackages.length === 0 ? -1 : Math.floor(sortedPackages.length / 2);
+  const popularIndex = sortedPackages.length >= 3 ? 1 : -1;
 
   useEffect(() => {
     if (sortedPackages.length === 0) {
@@ -55,15 +57,23 @@ export default function BuyCreditsScreen() {
       return;
     }
 
-    const defaultProduct = sortedPackages[popularIndex];
+    const defaultProduct = sortedPackages[0];
 
     if (defaultProduct) {
       setSelectedProduct(defaultProduct);
     }
-  }, [popularIndex, selectedProduct, sortedPackages]);
+  }, [selectedProduct, sortedPackages]);
 
   const getPopularIndex = () => {
     return popularIndex;
+  };
+
+  const handleProPress = async () => {
+    const outcome = await presentPaywall();
+
+    if (outcome === "purchased" || outcome === "restored") {
+      router.back();
+    }
   };
 
   const handlePurchase = async () => {
@@ -136,6 +146,30 @@ export default function BuyCreditsScreen() {
           </View>
         ) : (
           <View className="gap-4">
+            {!isPremium ? (
+              <View className="rounded-3xl border border-border bg-surface p-4 gap-3">
+                <View className="flex-row items-center gap-2">
+                  <Crown size={18} color={foregroundColor} />
+                  <Text className="text-lg font-bold text-foreground">
+                    {t("buyCredits.proBannerTitle")}
+                  </Text>
+                </View>
+                <Text className="text-sm leading-5" style={{ color: mutedColor }}>
+                  {t("buyCredits.proBannerSubtitle")}
+                </Text>
+                <Button size="sm" onPress={() => void handleProPress()}>
+                  <Button.Label>{t("buyCredits.proBannerCta")}</Button.Label>
+                </Button>
+              </View>
+            ) : null}
+            {!isPremium ? (
+              <Text
+                className="text-xs font-semibold uppercase tracking-wide"
+                style={{ color: mutedColor }}
+              >
+                {t("buyCredits.orOneTime")}
+              </Text>
+            ) : null}
             {sortedPackages.map((option, index) => {
               const isSelected =
                 selectedProduct?.identifier === option.identifier;
@@ -149,7 +183,7 @@ export default function BuyCreditsScreen() {
                   onPress={() => setSelectedProduct(option)}
                 >
                   <View className="relative">
-                    {isPopular && (
+                    {(isPopular || index === 0) && (
                       <Animated.View
                         entering={ZoomIn.delay(delay + 200).springify()}
                         className="absolute -top-3 right-4 px-4 py-1.5 rounded-full z-10 flex-row items-center gap-1 shadow-md"
@@ -161,7 +195,9 @@ export default function BuyCreditsScreen() {
                           fill={accentForeground}
                         />
                         <Text className="text-xs font-bold text-accent-foreground">
-                          POPULAR
+                          {isPopular
+                            ? t("buyCredits.popularBadge")
+                            : t("buyCredits.starterBadge")}
                         </Text>
                       </Animated.View>
                     )}

@@ -18,6 +18,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useSidebar } from "@/components/public/sidebar-context";
 import { useConvexAuth } from "convex/react";
+import { DISABLE_WEB_LOGIN } from "@/lib/web-payment";
 import Image from "next/image";
 
 const primaryItems = [
@@ -108,7 +109,6 @@ export function PublicSidebar() {
                 alt="FeelAI logo"
                 width={48}
                 height={48}
-                priority
                 loading="eager"
                 className="size-12 object-contain"
               />
@@ -208,7 +208,7 @@ export function PublicSidebar() {
               isCollapsed && "flex w-full flex-col items-center",
             )}
           >
-            {mounted && !isLoading && isAuthenticated ? (
+            {!DISABLE_WEB_LOGIN && mounted && !isLoading && isAuthenticated ? (
               <div className={cn(isCollapsed && "w-auto")}>
                 <PublicBillingActions variant="sidebar" />
               </div>

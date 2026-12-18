@@ -3,7 +3,7 @@
 import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useConvexAuth, useQuery } from "convex/react";
-import { ChevronDown, FileText, LogOut, Settings } from "lucide-react";
+import { ChevronDown, FileText, LogOut, Settings, Smartphone } from "lucide-react";
 import { api } from "@dating-ai/backend/convex/_generated/api";
 import { authClient } from "@/lib/auth-client";
 import { OpenAuthModalButton } from "@/components/auth/open-auth-modal-button";
@@ -68,6 +68,47 @@ export function PublicHeaderAccountMenu({
 }: {
   placement?: "header" | "sidebar";
 }) {
+  const isSidebar = placement === "sidebar";
+  const { isCollapsed } = useSidebar();
+  const collapsed = isSidebar && isCollapsed;
+
+  if (DISABLE_WEB_LOGIN) {
+    if (isSidebar && !collapsed) {
+      return <AppStoreDownloadButton />;
+    }
+
+    if (isSidebar && collapsed) {
+      return (
+        <SidebarRailItem showLabel label="Get the iPhone app">
+          <OpenAuthModalButton
+            variant="outline"
+            aria-label="Get the iPhone app"
+            className="size-11 rounded-full p-0 justify-center bg-primary hover:bg-primary/85 text-primary-foreground hover:text-primary-foreground/85"
+          >
+            <Smartphone className="size-4" />
+          </OpenAuthModalButton>
+        </SidebarRailItem>
+      );
+    }
+
+    return (
+      <OpenAuthModalButton
+        variant="outline"
+        className="text-xs bg-primary hover:bg-primary/85 rounded-3xl text-primary-foreground hover:text-primary-foreground/85"
+      >
+        Get the app
+      </OpenAuthModalButton>
+    );
+  }
+
+  return <AuthenticatedAccountMenu placement={placement} />;
+}
+
+function AuthenticatedAccountMenu({
+  placement = "header",
+}: {
+  placement?: "header" | "sidebar";
+}) {
   const router = useRouter();
   const [mounted, setMounted] = useState(false);
   const { isAuthenticated, isLoading } = useConvexAuth();
@@ -99,10 +140,6 @@ export function PublicHeaderAccountMenu({
   }
 
   if (!isAuthenticated) {
-    if (DISABLE_WEB_LOGIN && isSidebar) {
-      return <AppStoreDownloadButton />;
-    }
-
     return (
       <OpenAuthModalButton
         variant="outline"
@@ -111,7 +148,7 @@ export function PublicHeaderAccountMenu({
           "bg-primary hover:bg-primary/85 rounded-3xl  text-primary-foreground hover:text-primary-foreground/85",
         )}
       >
-        {DISABLE_WEB_LOGIN ? "Get the app" : "Login"}
+        Login
       </OpenAuthModalButton>
     );
   }

@@ -143,7 +143,7 @@ export function CategorySeoContent({ segment }: { segment: PublicSegment }) {
   const content = CATEGORY_DATA[segment];
 
   return (
-    <div className="space-y-10 pt-6">
+    <div className="space-y-10 pt-6 [content-visibility:auto] [contain-intrinsic-size:auto_700px]">
       {/* Overview */}
       <section className="space-y-3">
         <h2 className="text-2xl font-semibold tracking-tight md:text-3xl">

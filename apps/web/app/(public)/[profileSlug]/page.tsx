@@ -1,3 +1,4 @@
+import { cache } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import type { AvatarImageRequest } from "@dating-ai/backend";
@@ -6,7 +7,7 @@ import {
   PublicProfilePage,
   buildPublicProfileFaqs,
 } from "@/components/public/public-profile-page";
-import { api, fetchQuery } from "@/lib/convex-client";
+import { api, fetchCachedQuery } from "@/lib/convex-client";
 import {
   isReservedPublicUsername,
   normalizePublicUsername,
@@ -17,30 +18,32 @@ import {
   noIndexRobots,
 } from "@/lib/public-metadata";
 import { buildPublicProfileStructuredData } from "@/lib/public-structured-data";
+import { WEB_PROFILE_HERO_IMAGE_PRESET } from "@/lib/image-presets";
 import { getSiteUrl } from "@/lib/site";
 
-export const revalidate = 60;
+export const revalidate = 300;
 
 type ProfileRouteProps = {
   params: Promise<{ profileSlug: string }>;
 };
 
-async function getPublicProfile(
+const getPublicProfile = cache(async function getPublicProfile(
   profileSlug: string,
-  image?: AvatarImageRequest,
+  image: AvatarImageRequest = WEB_PROFILE_HERO_IMAGE_PRESET,
 ) {
   const normalizedUsername = normalizePublicUsername(profileSlug);
   if (isReservedPublicUsername(normalizedUsername)) {
     return null;
   }
 
-  const profile = await fetchQuery(
+  const profile = await fetchCachedQuery(
     api.features.ai.queries.getPublicProfileByUsername,
     {
       username: normalizedUsername,
-      imageWidth: image?.imageWidth,
-      imageQuality: image?.imageQuality,
+      imageWidth: image.imageWidth,
+      imageQuality: image.imageQuality,
     },
+    300,
   );
 
   if (!profile || profile.username !== normalizedUsername) {
@@ -48,7 +51,7 @@ async function getPublicProfile(
   }
 
   return profile;
-}
+});
 
 function getProfileSegment(gender: "female" | "male") {
   return gender === "male" ? "guys" : "girls";
@@ -92,7 +95,7 @@ export default async function PublicProfileRoute({ params }: ProfileRouteProps) 
   const segment = getProfileSegment(profile.gender);
   const siteUrl = getSiteUrl();
   const pageUrl = `${siteUrl}/${profile.username}`;
-  const allRelated = await getInitialPublicProfiles(segment, 8);
+  const allRelated = await getInitialPublicProfiles(segment, 6);
   const relatedProfiles = allRelated
     .filter((relatedProfile) => relatedProfile.username !== profile.username)
     .slice(0, 4);

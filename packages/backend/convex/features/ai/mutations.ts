@@ -349,7 +349,10 @@ export const sendMessage = mutation({
 
     if (didLevelUp) {
       const stage = getRelationshipStage(newLevel);
-      updatedCredits += CREDITS_PRICING.LEVEL_UP_BONUS_CREDITS;
+      const levelUpBonus = isPremium
+        ? CREDITS_PRICING.LEVEL_UP_BONUS_CREDITS
+        : CREDITS_PRICING.LEVEL_UP_BONUS_FREE_CREDITS;
+      updatedCredits += levelUpBonus;
       profilePatch.credits = updatedCredits;
 
       await saveMessage(ctx, components.agent, {
@@ -361,7 +364,7 @@ export const sendMessage = mutation({
             type: "level_up",
             level: newLevel,
             stageName: stage.name,
-            bonusCredits: CREDITS_PRICING.LEVEL_UP_BONUS_CREDITS,
+            bonusCredits: levelUpBonus,
           }),
         },
         agentName: aiProfile.name,
@@ -390,6 +393,83 @@ export const sendMessage = mutation({
     );
 
     return { messageId };
+  },
+});
+
+const TEASER_PHOTO_CAPTIONS = [
+  "Just took this for you... want to see?",
+  "Sneak peek just for you. Tap to unlock it.",
+  "Caught a moment I only wanted to share with you.",
+  "I probably shouldn't send this, but here you go.",
+  "Something I've been wanting to show you.",
+] as const;
+
+/**
+ * Drops a blurred teaser photo into a free user's conversation to create
+ * desire for Pro. Sent at most once per conversation.
+ */
+export const saveTeaserPhotoMessage = internalMutation({
+  args: {
+    conversationId: v.id("aiConversations"),
+  },
+  returns: v.null(),
+  handler: async (ctx, { conversationId }) => {
+    const conversation = await ctx.db.get(conversationId);
+    if (!conversation || conversation.hasSentTeaserPhoto) {
+      return null;
+    }
+
+    const userProfile = await ctx.db
+      .query("profile")
+      .withIndex("by_auth_user_id", (q) =>
+        q.eq("authUserId", conversation.userId),
+      )
+      .unique();
+    if (userProfile?.isPremium) {
+      return null;
+    }
+
+    const aiProfile = await ctx.db.get(conversation.aiProfileId);
+    if (!aiProfile || aiProfile.status !== "active") {
+      return null;
+    }
+
+    const imageKeys = aiProfile.profileImageKeys ?? [];
+    const imageKey =
+      imageKeys.find((key) => key !== aiProfile.avatarImageKey) ??
+      imageKeys[0];
+    if (!imageKey) {
+      return null;
+    }
+
+    const caption =
+      TEASER_PHOTO_CAPTIONS[
+        conversationId.length % TEASER_PHOTO_CAPTIONS.length
+      ];
+
+    await ctx.db.patch(conversationId, {
+      hasSentTeaserPhoto: true,
+      lastMessageAt: Date.now(),
+      lastMessagePreview: "Sent a private photo",
+      lastMessageRole: "assistant",
+    });
+
+    await saveMessage(ctx, components.agent, {
+      threadId: conversation.threadId,
+      userId: conversation.userId,
+      message: {
+        role: "assistant",
+        content: JSON.stringify({
+          type: "teaser_photo",
+          profileId: conversation.aiProfileId,
+          imageKey,
+          caption,
+        }),
+      },
+      agentName: aiProfile.name,
+    });
+
+    return null;
   },
 });
 

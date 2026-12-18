@@ -4,6 +4,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useConvexAuth } from "convex/react";
 import { Button } from "@/components/ui/button";
 import { useAuthModal } from "@/components/auth/auth-modal-provider";
+import { DISABLE_WEB_LOGIN } from "@/lib/web-payment";
 
 type OpenAuthModalButtonProps = React.ComponentProps<typeof Button> & {
   returnTo?: string;
@@ -33,7 +34,7 @@ export function OpenAuthModalButton({
       onClick={(event) => {
         onClick?.(event);
 
-        if (isAuthenticated) {
+        if (!DISABLE_WEB_LOGIN && isAuthenticated) {
           router.push(destination);
           return;
         }

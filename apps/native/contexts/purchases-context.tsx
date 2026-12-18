@@ -27,6 +27,8 @@ type RuntimeAppConfig = {
   revenueCatCreditProductIds?: Array<string>;
 };
 
+export type PaywallOutcome = "purchased" | "restored" | "cancelled" | "error";
+
 interface PurchasesContextType {
   customerInfo: CustomerInfo | null;
   packages: PurchasesPackage[];
@@ -36,7 +38,7 @@ interface PurchasesContextType {
   purchasePackage: (pkg: PurchasesPackage) => Promise<boolean>;
   purchaseStoreProduct: (product: PurchasesStoreProduct) => Promise<boolean>;
   restorePurchases: () => Promise<boolean>;
-  presentPaywall: () => Promise<void>;
+  presentPaywall: () => Promise<PaywallOutcome>;
 }
 
 const PurchasesContext = createContext<PurchasesContextType | undefined>(
@@ -274,72 +276,37 @@ export function PurchasesProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
-  const presentPaywall = async () => {
+  const presentPaywall = async (): Promise<PaywallOutcome> => {
     try {
-      console.log("[RevenueCat] Presenting paywall...");
-
       const isIdentified = await identifyRevenueCatUser("present paywall");
 
       if (!isIdentified) {
-        return;
+        return "error";
       }
 
       // Present RevenueCat's native paywall UI
       const paywallResult: PAYWALL_RESULT = await RevenueCatUI.presentPaywall();
 
-      console.log("[RevenueCat] Paywall result:", paywallResult);
-
       switch (paywallResult) {
         case PAYWALL_RESULT.RESTORED:
-          console.log(
-            "[RevenueCat] Purchase restored, refreshing customer info...",
-          );
-          const restoredInfo = await Purchases.getCustomerInfo();
-          setCustomerInfo(restoredInfo);
-          console.log("[RevenueCat] Restored customer info:", {
-            activeEntitlements: Object.keys(restoredInfo.entitlements.active),
-            allEntitlements: Object.keys(restoredInfo.entitlements.all),
-          });
-          break;
+          setCustomerInfo(await Purchases.getCustomerInfo());
+          return "restored";
 
         case PAYWALL_RESULT.PURCHASED:
-          console.log(
-            "[RevenueCat] Purchase successful, refreshing customer info...",
-          );
-          const info = await Purchases.getCustomerInfo();
-          setCustomerInfo(info);
-          console.log("[RevenueCat] Customer info:", {
-            activeEntitlements: Object.keys(info.entitlements.active),
-            allEntitlements: Object.keys(info.entitlements.all),
-          });
-          break;
+          setCustomerInfo(await Purchases.getCustomerInfo());
+          return "purchased";
 
         case PAYWALL_RESULT.CANCELLED:
-          console.log("[RevenueCat] User cancelled the paywall");
-          break;
-
         case PAYWALL_RESULT.NOT_PRESENTED:
-          console.warn(
-            "[RevenueCat] Paywall was not presented - user may already have access",
-          );
-          break;
-
-        case PAYWALL_RESULT.ERROR:
-          console.error("[RevenueCat] Error presenting paywall");
-          break;
+          return "cancelled";
 
         default:
-          console.warn("[RevenueCat] Unknown paywall result:", paywallResult);
+          console.error("[RevenueCat] Paywall error result:", paywallResult);
+          return "error";
       }
     } catch (error) {
       console.error("[RevenueCat] Error presenting paywall:", error);
-      if (error instanceof Error) {
-        console.error("[RevenueCat] Error details:", {
-          message: error.message,
-          name: error.name,
-          stack: error.stack,
-        });
-      }
+      return "error";
     }
   };
 

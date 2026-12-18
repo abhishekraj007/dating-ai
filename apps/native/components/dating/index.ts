@@ -43,3 +43,6 @@ export { GiftStoreSheet } from "./gift-store-sheet";
 export { DailyMissionsSheet } from "./daily-missions-sheet";
 export { CouplePhotoSheet } from "./couple-photo-sheet";
 export { ProfileDetailSkeleton } from "./profile-detail-skeleton";
+export { OnboardingPaywallSheet } from "./onboarding-paywall-sheet";
+export { ChatPaywallSheet } from "./chat-paywall-sheet";
+export type { ChatPaywallReason } from "./chat-paywall-sheet";

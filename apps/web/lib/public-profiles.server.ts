@@ -1,9 +1,10 @@
 import type { PublicProfileCard } from "@/components/public/character-card";
-import { api, fetchQuery } from "@/lib/convex-client";
+import { api, fetchCachedQuery } from "@/lib/convex-client";
 import type { PublicSegment } from "@/lib/public-segments";
 import type { AvatarImageRequest } from "@dating-ai/backend";
+import { WEB_CARD_IMAGE_PRESET } from "@/lib/image-presets";
 
-const INITIAL_PUBLIC_PROFILE_LIMIT = 24;
+const INITIAL_PUBLIC_PROFILE_LIMIT = 15;
 const ADULT_DISCOVERY_TERMS = [
   "adult",
   "dirty talk",
@@ -29,6 +30,7 @@ export async function getInitialPublicProfiles(
   segment: PublicSegment,
   limit = INITIAL_PUBLIC_PROFILE_LIMIT,
   image?: AvatarImageRequest,
+  revalidate = 300,
 ): Promise<PublicProfileCard[]> {
   const gender = genderFromSegment(segment);
 
@@ -37,12 +39,16 @@ export async function getInitialPublicProfiles(
   }
 
   try {
-    const profiles = await fetchQuery(api.features.ai.queries.getPublicProfiles, {
-      gender,
-      limit: limit * 3,
-      imageWidth: image?.imageWidth,
-      imageQuality: image?.imageQuality,
-    });
+    const profiles = await fetchCachedQuery(
+      api.features.ai.queries.getPublicProfiles,
+      {
+        gender,
+        limit: Math.ceil(limit * 1.5),
+        imageWidth: image?.imageWidth ?? WEB_CARD_IMAGE_PRESET.imageWidth,
+        imageQuality: image?.imageQuality ?? WEB_CARD_IMAGE_PRESET.imageQuality,
+      },
+      revalidate,
+    );
 
     return profiles.filter(isBroadDiscoverySafeProfile).slice(0, limit);
   } catch (error) {

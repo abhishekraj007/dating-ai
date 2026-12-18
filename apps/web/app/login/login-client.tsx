@@ -24,14 +24,6 @@ export function LoginClient({ redirectTo }: LoginClientProps) {
     }
   }, [isLoading, isAuthenticated, redirectTo, router]);
 
-  if (isLoading || isAuthenticated) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-background p-4">
-        <div className="text-center">Loading...</div>
-      </div>
-    );
-  }
-
   if (DISABLE_WEB_LOGIN) {
     return (
       <div className="min-h-screen bg-background">
@@ -44,6 +36,14 @@ export function LoginClient({ redirectTo }: LoginClientProps) {
           }}
           reason="login"
         />
+      </div>
+    );
+  }
+
+  if (isLoading || isAuthenticated) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background p-4">
+        <div className="text-center">Loading...</div>
       </div>
     );
   }

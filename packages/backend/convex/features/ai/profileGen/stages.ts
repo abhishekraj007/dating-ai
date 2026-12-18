@@ -33,7 +33,6 @@ export async function runShowcaseAndPersistStage(
     jobId: string;
     candidate: ProfileCandidate;
     appearance: AppearanceProfile;
-    subjectDescriptor: string;
     avatarImageKey: string;
     selectedGender: Gender;
     attempts: number;
@@ -47,7 +46,6 @@ export async function runShowcaseAndPersistStage(
     jobId,
     candidate,
     appearance,
-    subjectDescriptor,
     avatarImageKey,
     selectedGender,
     attempts,
@@ -61,7 +59,6 @@ export async function runShowcaseAndPersistStage(
   const initialPrompts = await generateShowcasePrompts(
     candidate,
     appearance,
-    subjectDescriptor,
     showcaseCount,
     {
       onVignetteError: (error) => {
@@ -131,7 +128,6 @@ export async function runShowcaseAndPersistStage(
     const retryPrompts = buildShowcasePrompts(
       candidate,
       appearance,
-      subjectDescriptor,
       failedSlotIndexes.length,
       usedSceneIds,
     );

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Push dev and merge it into main.
+# Push dev and merge it into main via GitHub pull request.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -7,6 +7,11 @@ cd "$ROOT"
 
 if ! git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
   echo "error: not a git repository" >&2
+  exit 1
+fi
+
+if ! command -v gh >/dev/null 2>&1; then
+  echo "error: GitHub CLI (gh) is required" >&2
   exit 1
 fi
 
@@ -25,20 +30,31 @@ fi
 echo "→ Pushing dev..."
 git push origin dev
 
-echo "→ Updating main..."
+echo "→ Checking origin/main..."
 git fetch origin main
-git checkout main
-git pull origin main
 
-echo "→ Merging dev into main..."
-git merge dev -m "Merge branch 'dev' into main"
+if git merge-base --is-ancestor dev origin/main; then
+  echo "→ origin/main already includes dev; syncing local main..."
+  git branch -f main origin/main
+  echo "✓ main and dev are up to date"
+  git log -1 --oneline origin/main
+  git log -1 --oneline origin/dev
+  exit 0
+fi
 
-echo "→ Pushing main..."
-git push origin main
+PR_URL="$(gh pr list --base main --head dev --state open --json url --jq '.[0].url')"
+if [[ -z "$PR_URL" ]]; then
+  echo "→ Creating PR from dev into main..."
+  PR_URL="$(gh pr create --base main --head dev --title "Merge dev into main" --body "Merge latest changes from dev into main.")"
+fi
 
-echo "→ Returning to dev..."
-git checkout dev
+echo "→ Merging PR: $PR_URL"
+gh pr merge "$PR_URL" --merge
 
-echo "✓ dev pushed and merged into main"
+echo "→ Syncing local main with origin/main..."
+git fetch origin main
+git branch -f main origin/main
+
+echo "✓ dev pushed and merged into main via PR"
 git log -1 --oneline origin/main
 git log -1 --oneline origin/dev

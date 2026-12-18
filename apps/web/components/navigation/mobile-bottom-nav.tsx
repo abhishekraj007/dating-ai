@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useConvexAuth } from "convex/react";
 import { Home, MessageCircle, UserRound } from "lucide-react";
 import { OpenAuthModalButton } from "@/components/auth/open-auth-modal-button";
+import { DISABLE_WEB_LOGIN } from "@/lib/web-payment";
 import { cn } from "@/lib/utils";
 
 const mobileTabs = [
@@ -56,7 +57,7 @@ export function MobileBottomNav() {
           const Icon = tab.icon;
           const isActive = tab.matches(pathname);
 
-          if (tab.protected && !isAuthenticated) {
+          if (tab.protected && (DISABLE_WEB_LOGIN || !isAuthenticated)) {
             return (
               <OpenAuthModalButton
                 key={tab.label}

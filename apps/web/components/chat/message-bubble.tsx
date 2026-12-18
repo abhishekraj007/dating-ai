@@ -180,6 +180,13 @@ function parseContent(content: string) {
     };
   }
 
+  if (structured.type === "teaser_photo") {
+    return {
+      kind: "text" as const,
+      text: `${structured.caption ?? "Sent you a private photo."} Open the FeelChat app to see it.`,
+    };
+  }
+
   return { kind: "text" as const, text: content };
 }
 

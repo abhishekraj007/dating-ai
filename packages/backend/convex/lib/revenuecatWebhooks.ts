@@ -99,6 +99,10 @@ function getProductKey(productId: string): string | undefined {
     return "yearly";
   }
 
+  if (normalizedProductId.includes("week")) {
+    return "weekly";
+  }
+
   if (normalizedProductId.includes("month")) {
     return "monthly";
   }
@@ -113,8 +117,12 @@ function getProductKey(productId: string): string | undefined {
 }
 
 function getSubscriptionBonusCredits(productId: string | undefined): number {
-  if (productId && getProductKey(productId) === "yearly") {
+  const productKey = productId ? getProductKey(productId) : undefined;
+  if (productKey === "yearly") {
     return 5000;
+  }
+  if (productKey === "weekly") {
+    return 300;
   }
   return 1000;
 }
@@ -130,6 +138,8 @@ function isSubscriptionProduct(event: RevenueCatEvent["event"]): boolean {
     event.entitlement_ids?.includes("premium") ||
     productId.includes("pro_monthly") ||
     productId.includes("pro_yearly") ||
+    productId.includes("pro_weekly") ||
+    productId.includes("weekly") ||
     productId.includes("premium") ||
     productId.includes("subscription") ||
     productId.includes("test_product")

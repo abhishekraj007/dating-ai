@@ -39,11 +39,12 @@ export function CharacterCard({
           <Image
             alt={`${profile.name} AI companion profile`}
             className="object-cover transition-transform duration-500 group-hover:scale-105"
+            decoding="async"
             fill
             priority={priority}
             sizes="(max-width: 768px) 50vw, (max-width: 1280px) 33vw, 20vw"
             src={profile.avatarUrl}
-            unoptimized
+            unoptimized={profile.avatarUrl.includes("/cdn-cgi/image/")}
           />
         ) : (
           <div className="flex h-full items-center justify-center bg-muted text-5xl font-semibold text-muted-foreground">

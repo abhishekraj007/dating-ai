@@ -23,6 +23,7 @@ import {
 } from "lucide-react-native";
 import { useTranslation } from "@/hooks/use-translation";
 import { useColorScheme } from "@/lib/use-color-scheme";
+import { FreeMessagesPill } from "./free-messages-pill";
 
 export const KEYBOARD_GAP = 8;
 const MIN_BOTTOM_PADDING = 16;
@@ -77,6 +78,8 @@ interface ChatFormProps {
   onRequestVoiceNote: () => void;
   onOpenTopicsSheet: () => void;
   onOpenSuggestionsSheet: () => void;
+  freeMessagesRemaining?: number | null;
+  onPressUpgrade?: () => void;
 }
 
 export function ChatForm({
@@ -109,6 +112,8 @@ export function ChatForm({
   onRequestVoiceNote,
   onOpenTopicsSheet,
   onOpenSuggestionsSheet,
+  freeMessagesRemaining = null,
+  onPressUpgrade,
 }: ChatFormProps) {
   const { t } = useTranslation();
   const { bottom: safeAreaBottom } = useSafeAreaInsets();
@@ -159,6 +164,14 @@ export function ChatForm({
         style={[styles.composerGradient, { paddingBottom: bottomOverlayInset }]}
       >
         <View pointerEvents="auto">
+          {freeMessagesRemaining !== null &&
+          freeMessagesRemaining <= 5 &&
+          onPressUpgrade ? (
+            <FreeMessagesPill
+              remaining={freeMessagesRemaining}
+              onPress={onPressUpgrade}
+            />
+          ) : null}
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}

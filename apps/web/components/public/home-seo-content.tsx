@@ -20,7 +20,7 @@ const howItWorksSteps = [
     number: "3",
     title: "Start chatting",
     description:
-      "Sign in to begin a private conversation with your chosen AI companion. Chat anytime, build a connection, and explore dating-style dialogue at your own pace.",
+      "Download the FeelChat iPhone app to begin a private conversation with your chosen AI companion. Chat anytime, build a connection, and explore dating-style dialogue at your own pace.",
   },
 ];
 
@@ -86,7 +86,7 @@ export const HOME_SEO_FAQS = [
 
 export function HomeSeoContent() {
   return (
-    <div className="space-y-12 pt-4">
+    <div className="space-y-12 pt-4 [content-visibility:auto] [contain-intrinsic-size:auto_700px]">
       {/* Intro section */}
       <section className="max-w-3xl space-y-3">
         <h2 className="text-2xl font-semibold tracking-tight md:text-3xl">

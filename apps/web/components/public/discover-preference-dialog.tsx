@@ -43,6 +43,10 @@ export function DiscoverPreferenceDialog() {
 
   const isOpen = !isLoading && !hasStoredPreferences;
 
+  if (!isOpen) {
+    return null;
+  }
+
   const handleSelect = async (genderPreference: "female" | "male") => {
     setIsSaving(true);
     setPendingGenderPreference(genderPreference);
@@ -107,7 +111,6 @@ export function DiscoverPreferenceDialog() {
                       fill
                       sizes="(max-width: 640px) 100vw, 50vw"
                       className="object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]"
-                      priority
                     />
                   </div>
 

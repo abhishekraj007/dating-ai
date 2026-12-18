@@ -43,6 +43,7 @@ import { resolveContentModeForPlatform } from "../appConfig/shared";
 import { buildInFlightMediaContext } from "./chatMediaPlaceholders";
 import { IS_DEV } from "./profileGen/constants";
 import { storeVoiceAudio, synthesizeOpenRouterSpeech } from "./openrouterVoice";
+import { CREDITS_PRICING } from "../credits/pricing";
 
 type ChatErrorCode = "rate_limited" | "generation_failed";
 
@@ -550,6 +551,20 @@ export const generateResponse = internalAction({
       internal.features.ai.mutations.finalizePendingPromptState,
       { conversationId, promptMessageId },
     );
+
+    if (
+      !isPremium &&
+      !latestConversation.hasSentTeaserPhoto &&
+      latestConversation.messageCount ===
+        CREDITS_PRICING.TEASER_PHOTO_TRIGGER_MESSAGE_COUNT &&
+      (profile.profileImageKeys?.length ?? 0) > 0
+    ) {
+      await ctx.scheduler.runAfter(
+        1200,
+        internal.features.ai.mutations.saveTeaserPhotoMessage,
+        { conversationId },
+      );
+    }
 
     if (
       latestConversation.messageCount >= 2 &&
