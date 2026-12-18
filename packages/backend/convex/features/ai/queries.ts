@@ -534,6 +534,39 @@ export const getProfileImageUrl = query({
 });
 
 /**
+ * Signed URL for a profile photo sent as a blurred teaser in chat.
+ * The client blurs it for free users; premium users see it in full.
+ */
+export const getTeaserPhotoUrl = query({
+  args: {
+    profileId: v.id("aiProfiles"),
+    imageKey: v.string(),
+  },
+  returns: v.union(v.string(), v.null()),
+  handler: async (ctx, { profileId, imageKey }) => {
+    const user = await authComponent.safeGetAuthUser(ctx);
+    if (!user) {
+      return null;
+    }
+
+    const profile = await ctx.db.get(profileId);
+    if (
+      !profile ||
+      profile.status !== "active" ||
+      !(profile.profileImageKeys ?? []).includes(imageKey)
+    ) {
+      return null;
+    }
+
+    try {
+      return await r2.getUrl(imageKey);
+    } catch {
+      return null;
+    }
+  },
+});
+
+/**
  * Get a single AI profile by ID with all images.
  */
 export const getProfile = query({

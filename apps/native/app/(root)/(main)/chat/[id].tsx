@@ -25,6 +25,7 @@ import { LanguageSheet } from "@/components/language/language-sheet";
 import {
   ChatForm,
   ChatMessageList,
+  ChatPaywallSheet,
   CouplePhotoSheet,
   GiftStoreSheet,
   ImageRequestSheet,
@@ -32,6 +33,7 @@ import {
   MemoriesSheet,
   MessageActionsSheet,
   MiniGamesSheet,
+  OnboardingPaywallSheet,
   StoryScenariosSheet,
   TopicsSheet,
   SuggestionsSheet,
@@ -200,6 +202,14 @@ export default function ChatScreen() {
     handleOpenCreditsModal,
     handleOpenBuyCredits,
     handleGoBack,
+    freeMessagesTotalRemaining,
+    isOnboardingPaywallOpen,
+    closeOnboardingPaywall,
+    chatPaywallReason,
+    closeChatPaywall,
+    isUnlockingPro,
+    handleUnlockPro,
+    handleBuyCreditsInstead,
   } = useChatScreen();
 
   return (
@@ -451,6 +461,8 @@ export default function ChatScreen() {
               onRequestVoiceNote={handleRequestVoiceNote}
               onOpenTopicsSheet={handleOpenTopicsSheet}
               onOpenSuggestionsSheet={handleOpenSuggestionsSheet}
+              freeMessagesRemaining={freeMessagesTotalRemaining}
+              onPressUpgrade={handleOpenCreditsModal}
             />
           </KeyboardStickyView>
         </View>
@@ -608,6 +620,27 @@ export default function ChatScreen() {
       <VideoDurationSheet
         isOpen={isVideoDurationOpen}
         onOpenChange={setIsVideoDurationOpen}
+      />
+
+      <OnboardingPaywallSheet
+        isOpen={isOnboardingPaywallOpen}
+        onClose={closeOnboardingPaywall}
+        companionName={profile?.name ?? t("chat.thisAi")}
+        companionAvatarUrl={profile?.avatarUrl}
+        isUnlocking={isUnlockingPro}
+        onUnlockPro={() => void handleUnlockPro()}
+        freeMessageCount={freeMessagesTotalRemaining ?? 0}
+      />
+
+      <ChatPaywallSheet
+        isOpen={chatPaywallReason !== null}
+        onClose={closeChatPaywall}
+        reason={chatPaywallReason ?? "messages"}
+        companionName={profile?.name ?? t("chat.thisAi")}
+        companionAvatarUrl={profile?.avatarUrl}
+        isUnlocking={isUnlockingPro}
+        onSubscribe={() => void handleUnlockPro()}
+        onBuyCredits={handleBuyCreditsInstead}
       />
     </SafeAreaView>
   );

@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next";
-import { api, fetchQuery } from "@/lib/convex-client";
+import { api, fetchCachedQuery } from "@/lib/convex-client";
 import { getSiteUrl } from "@/lib/site";
 import { PUBLIC_SEGMENTS } from "@/lib/public-segments";
 import { buildPublicProfileHref } from "@/lib/public-profile-routes";
@@ -27,20 +27,29 @@ type SitemapProfile = {
 
 async function getSitemapProfiles(): Promise<SitemapProfile[]> {
   try {
-    return await fetchQuery(
+    return await fetchCachedQuery(
       api.features.ai.queries.getPublicSitemapProfiles,
       {},
+      3600,
     );
   } catch {
     const [girlsProfiles, guysProfiles] = await Promise.all([
-      fetchQuery(api.features.ai.queries.getPublicProfiles, {
-        gender: "female",
-        limit: 500,
-      }).catch(() => []),
-      fetchQuery(api.features.ai.queries.getPublicProfiles, {
-        gender: "male",
-        limit: 500,
-      }).catch(() => []),
+      fetchCachedQuery(
+        api.features.ai.queries.getPublicProfiles,
+        {
+          gender: "female",
+          limit: 500,
+        },
+        3600,
+      ).catch(() => []),
+      fetchCachedQuery(
+        api.features.ai.queries.getPublicProfiles,
+        {
+          gender: "male",
+          limit: 500,
+        },
+        3600,
+      ).catch(() => []),
     ]);
 
     return [...girlsProfiles, ...guysProfiles].flatMap((profile) =>

@@ -30,6 +30,7 @@ export function useFinishOnboarding() {
     chatLanguage,
     setSelectedCharacterId,
     setPendingChatId,
+    setPendingOnboardingPaywall,
     setGuestOnboardingDone,
     reset,
   } = useOnboardingStore();
@@ -73,6 +74,7 @@ export function useFinishOnboarding() {
 
     await markOnboardingComplete();
     await markGuestDone();
+    setPendingOnboardingPaywall(true);
     setPendingChatId(conversationId);
     reset();
   };

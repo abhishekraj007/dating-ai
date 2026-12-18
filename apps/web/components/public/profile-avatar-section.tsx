@@ -1,11 +1,17 @@
 "use client";
 
 import { useState } from "react";
+import dynamic from "next/dynamic";
 import Image from "next/image";
 import { Heart } from "lucide-react";
-import { ImageLightbox } from "@/components/ui/image-lightbox";
 import { OpenAuthModalButton } from "@/components/auth/open-auth-modal-button";
 import { StartChatButton } from "@/components/public/start-chat-button";
+
+const ImageLightbox = dynamic(
+  () =>
+    import("@/components/ui/image-lightbox").then((mod) => mod.ImageLightbox),
+  { ssr: false },
+);
 
 type Props = {
   avatarUrl: string | null | undefined;
@@ -28,6 +34,7 @@ export function ProfileAvatarSection({ avatarUrl, name, aiProfileId }: Props) {
               priority
               sizes="(max-width: 1024px) 100vw, 360px"
               src={avatarUrl}
+              unoptimized={avatarUrl.includes("/cdn-cgi/image/")}
             />
             <button
               type="button"
@@ -60,7 +67,7 @@ export function ProfileAvatarSection({ avatarUrl, name, aiProfileId }: Props) {
         </div>
       </div>
 
-      {avatarUrl ? (
+      {avatarUrl && lightboxOpen ? (
         <ImageLightbox
           images={[avatarUrl]}
           open={lightboxOpen}

@@ -179,6 +179,13 @@ export interface CouplePhotoProcessingData {
   type: "couple_photo_processing";
 }
 
+export interface TeaserPhotoData {
+  type: "teaser_photo";
+  profileId: string;
+  imageKey: string;
+  caption?: string;
+}
+
 export type StructuredContent =
   | QuizQuestionData
   | QuizAnswerResultData
@@ -203,6 +210,7 @@ export type StructuredContent =
   | CouplePhotoData
   | CouplePhotoInviteData
   | CouplePhotoProcessingData
+  | TeaserPhotoData
   | { type: string; message?: string };
 
 // Shared props for AI bubble components

@@ -8,7 +8,13 @@ export function getUtcDateKey(offsetDays = 0): string {
   return date.toISOString().slice(0, 10);
 }
 
-export function getCheckInRewardForStreak(streak: number): number {
+export function getCheckInRewardForStreak(
+  streak: number,
+  isPremium = false,
+): number {
+  if (!isPremium) {
+    return CREDITS_PRICING.DAILY_CHECKIN_FREE_CREDITS;
+  }
   return Math.min(
     CREDITS_PRICING.DAILY_CHECKIN_MAX_CREDITS,
     CREDITS_PRICING.DAILY_CHECKIN_MIN_CREDITS + Math.max(0, streak - 1),
@@ -69,7 +75,7 @@ export const getUserCredits = query({
       currentStreak,
       longestStreak: profile?.longestStreak ?? currentStreak,
       hasCheckedInToday,
-      nextCheckInReward: getCheckInRewardForStreak(nextStreak),
+      nextCheckInReward: getCheckInRewardForStreak(nextStreak, isPremium),
     };
   },
 });

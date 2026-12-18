@@ -1,6 +1,7 @@
 import { type AuthFunctions, createClient } from "@convex-dev/better-auth";
 import { components, internal } from "../../_generated/api";
 import type { DataModel, Id } from "../../_generated/dataModel";
+import { CREDITS_PRICING } from "../../features/credits/pricing";
 
 /**
  * NOTE:
@@ -26,7 +27,7 @@ export const authComponent = createClient<DataModel>(components.betterAuth, {
         await ctx.db.insert("profile", {
           name: authUser.name,
           authUserId: authUser._id,
-          credits: 5,
+          credits: CREDITS_PRICING.FREE_TRIAL_CREDITS,
           isPremium: false,
           email: authUser.email,
         });

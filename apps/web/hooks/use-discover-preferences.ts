@@ -7,6 +7,7 @@ import {
   segmentFromGenderPreference,
   type DiscoverGenderPreference,
 } from "@/lib/public-segments";
+import { DISABLE_WEB_LOGIN } from "@/lib/web-payment";
 
 export interface DiscoverUserPreferences {
   genderPreference: DiscoverGenderPreference;
@@ -70,8 +71,10 @@ function readStoredPreferences(): DiscoverUserPreferences | null {
 
 export function useDiscoverPreferences() {
   const { isAuthenticated } = useConvexAuth();
+  const shouldLoadRemote = !DISABLE_WEB_LOGIN && isAuthenticated;
   const convexPreferences = useQuery(
     api.features.preferences.queries.getUserPreferences,
+    shouldLoadRemote ? {} : "skip",
   );
   const savePreferencesMutation = useMutation(
     api.features.preferences.queries.saveUserPreferences,
@@ -208,7 +211,7 @@ export function useDiscoverPreferences() {
     effectivePreferences,
     hasStoredPreferences: preferences !== null,
     isLoading:
-      convexPreferences === undefined ||
+      (shouldLoadRemote && convexPreferences === undefined) ||
       (isLoadingLocal && localPreferences === null),
     savePreferences,
     setGenderPreference,

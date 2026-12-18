@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext, useState } from "react";
+import dynamic from "next/dynamic";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -11,8 +12,15 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { GoogleSignInButton } from "@/components/auth/google-sign-in-button";
-import { DownloadAppModal } from "@/components/download-app-modal";
 import { DISABLE_WEB_LOGIN } from "@/lib/web-payment";
+
+const DownloadAppModal = dynamic(
+  () =>
+    import("@/components/download-app-modal").then(
+      (mod) => mod.DownloadAppModal,
+    ),
+  { ssr: false },
+);
 
 type AuthModalContextValue = {
   isOpen: boolean;
@@ -121,11 +129,13 @@ export function AuthModalProvider({ children }: { children: React.ReactNode }) {
     <AuthModalContext.Provider value={value}>
       {children}
       {DISABLE_WEB_LOGIN ? (
-        <DownloadAppModal
-          open={isOpen}
-          onOpenChange={setIsOpen}
-          reason="login"
-        />
+        isOpen ? (
+          <DownloadAppModal
+            open={isOpen}
+            onOpenChange={setIsOpen}
+            reason="login"
+          />
+        ) : null
       ) : (
         <AuthSignInDialog
           dialogKey={dialogKey}

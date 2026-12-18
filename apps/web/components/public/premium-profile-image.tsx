@@ -9,6 +9,7 @@ import { api } from "@dating-ai/backend/convex/_generated/api";
 import type { Id } from "@dating-ai/backend/convex/_generated/dataModel";
 import { useAuthModal } from "@/components/auth/auth-modal-provider";
 import { PremiumSubscriptionModal } from "@/components/premium-subscription-modal";
+import { DISABLE_WEB_LOGIN } from "@/lib/web-payment";
 
 type PremiumProfileImageProps = {
   imageKey?: string | null;
@@ -56,7 +57,10 @@ export function PremiumProfileImage({
   const searchParams = useSearchParams();
   const { isAuthenticated, isLoading } = useConvexAuth();
   const { open } = useAuthModal();
-  const userData = useQuery(api.user.fetchUserAndProfile);
+  const userData = useQuery(
+    api.user.fetchUserAndProfile,
+    DISABLE_WEB_LOGIN || !isAuthenticated ? "skip" : {},
+  );
   const isPremium = Boolean(userData?.profile?.isPremium);
   const resolvedImageUrl = useQuery(
     api.features.ai.queries.getProfileImageUrl,
@@ -110,7 +114,7 @@ export function PremiumProfileImage({
       return;
     }
 
-    if (!isAuthenticated) {
+    if (DISABLE_WEB_LOGIN || !isAuthenticated) {
       open(upgradeReturnTo);
       return;
     }
@@ -145,9 +149,9 @@ export function PremiumProfileImage({
             className="object-cover scale-[1.03] blur-2xl saturate-75 transition-transform duration-300 group-hover:scale-[1.06]"
             fill
             priority={priority}
+            quality={35}
             sizes={sizes}
             src={displayImageUrl!}
-            unoptimized
           />
           <div className="absolute inset-0 bg-black/20" />
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 px-4 text-center">
@@ -155,7 +159,9 @@ export function PremiumProfileImage({
               <Lock className="h-5 w-5" />
             </div>
             <div className="rounded-full bg-background/95 px-4 py-2 text-xs font-medium text-foreground shadow-lg">
-              {!isAuthenticated
+              {DISABLE_WEB_LOGIN
+                ? "Get the iPhone app to unlock"
+                : !isAuthenticated
                 ? "Sign in to unlock Gallery"
                 : "Go premium to unlock Gallery"}
             </div>

@@ -6,7 +6,7 @@ export function PublicFooter() {
   const currentYear = new Date().getFullYear();
 
   return (
-    <footer className="mt-auto border-t border-border/70 bg-card/40 pt-10 pb-12 text-sm text-muted-foreground">
+    <footer className="mt-auto border-t border-border/70 bg-card/40 pt-10 pb-12 text-sm text-muted-foreground [content-visibility:auto] [contain-intrinsic-size:auto_320px]">
       <div className="mx-auto w-full max-w-7xl px-2">
         <div className="grid grid-cols-2 gap-8 md:grid-cols-4 lg:grid-cols-5">
           {/* Brand Col */}

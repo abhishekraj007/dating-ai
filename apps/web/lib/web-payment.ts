@@ -1,38 +1,14 @@
-function readEnvBoolean(
-  value: string | undefined,
-  fallback: boolean,
-): boolean {
-  if (value == null || value.trim() === "") {
-    return fallback;
-  }
-
-  return value === "true";
-}
+/**
+ * Web checkout is disabled; users are directed to the FeelChat iPhone app
+ * for credits and subscription purchases.
+ */
+export const DISABLE_WEB_PAYMENT = true;
 
 /**
- * When true, web checkout is disabled and users are directed to the FeelChat
- * iOS app for credits and subscription purchases.
- *
- * Defaults to `true` (App Store download flow). Set
- * `NEXT_PUBLIC_DISABLE_WEB_PAYMENT=false` to enable Dodo checkout on web.
+ * Web sign-in and sign-up are disabled; every entry point shows the
+ * "download the iPhone app" modal instead.
  */
-export const DISABLE_WEB_PAYMENT = readEnvBoolean(
-  process.env.NEXT_PUBLIC_DISABLE_WEB_PAYMENT,
-  true,
-);
-
-/**
- * When true, web login and chat sign-in are hidden. Existing auth code stays
- * in place; callers still open the auth modal, which shows an App Store
- * download prompt instead.
- *
- * Defaults to `true`. Set `NEXT_PUBLIC_DISABLE_WEB_LOGIN=false` to restore
- * the web login flow.
- */
-export const DISABLE_WEB_LOGIN = readEnvBoolean(
-  process.env.NEXT_PUBLIC_DISABLE_WEB_LOGIN,
-  true,
-);
+export const DISABLE_WEB_LOGIN = true;
 
 export type DownloadAppReason = "credits" | "premium" | "login";
 
@@ -42,16 +18,16 @@ export function getDownloadAppCopy(reason: DownloadAppReason) {
       badge: "Premium",
       title: "Get premium on the App Store",
       description:
-        "Subscriptions and premium access are managed in the FeelChat iOS app. Download it from the App Store to unlock photos, videos, and full chat features.",
+        "Subscriptions and premium access are managed in the FeelChat iPhone app. Download it from the App Store to unlock photos, videos, and full chat features.",
     };
   }
 
   if (reason === "login") {
     return {
-      badge: "Chat",
-      title: "Continue in the FeelChat app",
+      badge: "iPhone App",
+      title: "Download FeelChat on iPhone",
       description:
-        "Sign in and chat are available in the FeelChat iOS app. Download it from the App Store to start conversations and pick up where you left off.",
+        "Chatting, private photos, and your account are available in the FeelChat iPhone app. Download it from the App Store to get started.",
     };
   }
 
@@ -59,6 +35,6 @@ export function getDownloadAppCopy(reason: DownloadAppReason) {
     badge: "Credits",
     title: "Get credits on the App Store",
     description:
-      "Web payments are not available yet. Download FeelChat from the App Store to buy credits and keep chatting without interruption.",
+      "Web payments are not available yet. Download the FeelChat iPhone app from the App Store to buy credits and keep chatting without interruption.",
   };
 }

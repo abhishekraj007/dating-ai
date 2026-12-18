@@ -6,7 +6,7 @@ import { ANIME_ENABLED, getSegmentConfig } from "@/lib/public-segments";
 import { buildCategoryStructuredData } from "@/lib/public-structured-data";
 import { getSiteUrl } from "@/lib/site";
 
-export const revalidate = 60;
+export const revalidate = 300;
 
 const config = getSegmentConfig("anime");
 

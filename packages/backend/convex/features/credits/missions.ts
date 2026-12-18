@@ -123,7 +123,9 @@ export const getDailyMissions = query({
         target: mission.target,
         completed,
         claimed,
-        rewardCredits: mission.rewardCredits,
+        rewardCredits: isPremium
+          ? mission.rewardCredits
+          : CREDITS_PRICING.DAILY_MISSION_FREE_REWARD,
       };
     });
 
@@ -131,7 +133,7 @@ export const getDailyMissions = query({
     const bonusClaimed = claimedSet.has(ALL_MISSIONS_BONUS_ID);
     const bonusCredits = isPremium
       ? CREDITS_PRICING.DAILY_ALL_MISSIONS_BONUS * 2
-      : CREDITS_PRICING.DAILY_ALL_MISSIONS_BONUS;
+      : CREDITS_PRICING.DAILY_ALL_MISSIONS_FREE_BONUS;
     const unclaimedCount =
       missions.filter((m) => m.completed && !m.claimed).length +
       (allCompleted && !bonusClaimed ? 1 : 0);
@@ -198,7 +200,7 @@ export const claimDailyMission = mutation({
       }
       rewardCredits = isPremium
         ? CREDITS_PRICING.DAILY_ALL_MISSIONS_BONUS * 2
-        : CREDITS_PRICING.DAILY_ALL_MISSIONS_BONUS;
+        : CREDITS_PRICING.DAILY_ALL_MISSIONS_FREE_BONUS;
     } else {
       const mission = DAILY_MISSIONS.find((item) => item.id === missionId);
       if (!mission) {
@@ -207,7 +209,9 @@ export const claimDailyMission = mutation({
       if (row[mission.field] < mission.target) {
         throw new Error("Mission not yet completed");
       }
-      rewardCredits = mission.rewardCredits;
+      rewardCredits = isPremium
+        ? mission.rewardCredits
+        : CREDITS_PRICING.DAILY_MISSION_FREE_REWARD;
     }
 
     const newCredits = (profile.credits ?? 0) + rewardCredits;

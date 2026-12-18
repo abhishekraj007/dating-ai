@@ -8,6 +8,7 @@ import { PublicSidebar } from "@/components/public/public-sidebar";
 import { PublicHeader } from "@/components/public/public-header";
 import { cn } from "@/lib/utils";
 import { useOnboardingRedirect } from "@/hooks/use-onboarding-redirect";
+import { DISABLE_WEB_LOGIN } from "@/lib/web-payment";
 
 export function MainAppShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
@@ -19,10 +20,14 @@ export function MainAppShell({ children }: { children: React.ReactNode }) {
     pathname.startsWith("/chat/") && pathname !== "/chat";
 
   useEffect(() => {
-    if (!isLoading && !isAuthenticated) {
-      router.push("/login");
+    if (DISABLE_WEB_LOGIN || (!isLoading && !isAuthenticated)) {
+      router.replace("/login");
     }
   }, [isLoading, isAuthenticated, router]);
+
+  if (DISABLE_WEB_LOGIN) {
+    return null;
+  }
 
   if (isLoading) {
     return (

@@ -300,6 +300,7 @@ export default defineSchema({
     lastProactiveAt: v.optional(v.number()),
     lastProactivePhotoAt: v.optional(v.number()),
     proactiveEnabled: v.optional(v.boolean()),
+    hasSentTeaserPhoto: v.optional(v.boolean()),
   })
     .index("by_user", ["userId"])
     .index("by_user_and_profile", ["userId", "aiProfileId"])

@@ -63,7 +63,7 @@ function buildCdnTransformUrl(
     `width=${transform.width}`,
     `quality=${transform.quality}`,
     "fit=scale-down",
-    "format=jpeg",
+    "format=auto",
   ].join(",");
 
   return `${cdnBaseUrl}/cdn-cgi/image/${options}/${avatarImageKey.replace(/^\/+/, "")}`;

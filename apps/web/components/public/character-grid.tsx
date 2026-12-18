@@ -18,6 +18,7 @@ import {
   segmentFromGenderPreference,
 } from "@/lib/public-segments";
 import { useDiscoverPreferences } from "@/hooks/use-discover-preferences";
+import { WEB_CARD_IMAGE_PRESET } from "@/lib/image-presets";
 import { Sparkles, Users } from "lucide-react";
 
 type CharacterGridProps = {
@@ -26,7 +27,7 @@ type CharacterGridProps = {
   variant?: "home" | "category";
 } & AvatarImageRequest;
 
-const PAGE_SIZE = 24;
+const PAGE_SIZE = 15;
 
 function CharacterGridSkeleton({ count = 8 }: { count?: number }) {
   return (
@@ -155,7 +156,7 @@ function PublicProfileGrid({
           <CharacterCard
             key={profile._id}
             isNew={index < 2}
-            priority={index < 5}
+            priority={index < 4}
             segment={resolvedSegment}
             profile={profile}
           />
@@ -175,8 +176,8 @@ export function CharacterGrid({
   initialProfiles = [],
   segment,
   variant = "category",
-  imageWidth,
-  imageQuality,
+  imageWidth = WEB_CARD_IMAGE_PRESET.imageWidth,
+  imageQuality = WEB_CARD_IMAGE_PRESET.imageQuality,
 }: CharacterGridProps) {
   const { effectivePreferences } = useDiscoverPreferences();
 

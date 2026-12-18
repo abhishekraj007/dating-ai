@@ -17,10 +17,12 @@ import { useChatKeyboardList } from "./useChatKeyboardList";
 import { CREDIT_COSTS, useCredits } from "./useCredits";
 import { useEngagement, type ReplySuggestionItem } from "./useEngagement";
 import { useCouplePhotos } from "./useCouplePhotos";
+import { useChatPaywall } from "./useChatPaywall";
 import { normalizeVideoDuration, videoCreditCost } from "@/lib/video-duration";
 import { useAppToast } from "@/hooks/use-app-toast";
 import { useTranslation } from "@/hooks/use-translation";
 import { usePurchases } from "@/contexts/purchases-context";
+import type { ChatPaywallReason } from "@/components/dating/chat-paywall-sheet";
 
 const AI_RESPONSE_WAIT_TIMEOUT_MS = 15000;
 const openedCreditsRequiredMessageIds = new Set<string>();
@@ -127,6 +129,8 @@ export function useChatScreen() {
   const {
     credits,
     isPremium,
+    isLoading: isCreditsLoading,
+    dailyFreeMessagesRemaining,
     canSendFreeText,
     hasEnoughCredits,
   } = useCredits();
@@ -310,6 +314,25 @@ export function useChatScreen() {
     router.push("/buy-credits");
   }, [profile?.name, router]);
 
+  const paywall = useChatPaywall({
+    isPremium,
+    isReady: !isLoadingConversation && !isCreditsLoading && Boolean(profile),
+    companionAvatarUrl: profile?.avatarUrl,
+    onOpenBuyCredits: handleOpenBuyCredits,
+  });
+
+  const openConversionWall = (reason: ChatPaywallReason) => {
+    setIsImageSheetOpen(false);
+    dismissKeyboard();
+    paywall.openConversionWall(reason);
+  };
+
+  const freeMessagesTotalRemaining = isPremium
+    ? null
+    : (conversation?.freeMessagesRemaining ?? 0) +
+      dailyFreeMessagesRemaining +
+      credits;
+
   // Chat scroll behavior
   const {
     shouldLoadMore,
@@ -377,8 +400,8 @@ export function useChatScreen() {
     }
 
     openedCreditsRequiredMessageIds.add(latestCreditsRequiredMessageId);
-    handleOpenBuyCredits();
-  }, [handleOpenBuyCredits, latestCreditsRequiredMessageId]);
+    openConversionWall("media");
+  }, [latestCreditsRequiredMessageId]);
 
   const sendConversationMessage = useCallback(
     async (content: string, options?: { optimistic?: boolean }) => {
@@ -392,7 +415,7 @@ export function useChatScreen() {
         !canSendFreeText &&
         !hasEnoughCredits("TEXT_MESSAGE")
       ) {
-        handleOpenBuyCredits();
+        openConversionWall("messages");
         return false;
       }
 
@@ -427,7 +450,7 @@ export function useChatScreen() {
           error instanceof Error ? error.message : String(error);
 
         if (errorMessage.includes("Insufficient credits")) {
-          handleOpenBuyCredits();
+          openConversionWall("messages");
         } else {
           console.error("Failed to send message:", error);
           showToast({
@@ -447,7 +470,7 @@ export function useChatScreen() {
       clearPendingAssistantState,
       hasEnoughCredits,
       hasFreeTextMessages,
-      handleOpenBuyCredits,
+      openConversionWall,
       id,
       isPremium,
       isSending,
@@ -606,7 +629,7 @@ export function useChatScreen() {
       freePeeks <= 0 &&
       !hasEnoughCredits("INNER_THOUGHT")
     ) {
-      handleOpenBuyCredits();
+      openConversionWall("thought");
       return;
     }
 
@@ -618,7 +641,7 @@ export function useChatScreen() {
       const errorMessage =
         error instanceof Error ? error.message : String(error);
       if (errorMessage.includes("Insufficient credits")) {
-        handleOpenBuyCredits();
+        openConversionWall("thought");
       } else {
         console.error("Failed to reveal inner thought:", error);
         showToast({
@@ -1162,6 +1185,14 @@ export function useChatScreen() {
     isGeneratingPhoto,
     unlockingCouplePhotoId,
     isPremium,
+    freeMessagesTotalRemaining,
+    isOnboardingPaywallOpen: paywall.isOnboardingPaywallOpen,
+    closeOnboardingPaywall: paywall.closeOnboardingPaywall,
+    chatPaywallReason: paywall.chatPaywallReason,
+    closeChatPaywall: paywall.closeChatPaywall,
+    isUnlockingPro: paywall.isUnlocking,
+    handleUnlockPro: paywall.unlockPro,
+    handleBuyCreditsInstead: paywall.buyCreditsInstead,
 
     // Computed values
     interactiveQuizQuestionId,

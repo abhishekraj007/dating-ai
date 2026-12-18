@@ -311,7 +311,10 @@
     "gifts": "Gifts",
     "voice": "Voice",
     "innerThoughtLabel": "Inner Thought",
-    "typeMessage": "Type a message..."
+    "typeMessage": "Type a message...",
+    "freeMessagesLeft": "{{count}} free messages left",
+    "outOfFreeMessages": "Out of free messages",
+    "unlockUnlimited": "Go unlimited"
   },
   "profile": {
     "notFound": "Profile not found",
@@ -447,13 +450,20 @@
     "keepTalking": "Keep talking to {{name}}",
     "keepTalkingDescription": "Your free messages with {{name}} just ran out. Subscribe to keep the conversation going.",
     "subscribeCta": "Continue with Premium",
-    "orBuyCredits": "Or buy credits"
+    "orBuyCredits": "Or buy credits",
+    "welcomePro": "Welcome to Pro. Everything is unlocked."
   },
   "buyCredits": {
     "title": "Keep the conversation going",
     "subtitle": "Top up credits to message, ask for selfies, and get videos.",
     "titleWithName": "Keep talking to {{name}}",
-    "subtitleWithName": "{{name}} is waiting for your reply. Top up credits to keep chatting."
+    "subtitleWithName": "{{name}} is waiting for your reply. Top up credits to keep chatting.",
+    "proBannerTitle": "Go Pro Unlimited instead",
+    "proBannerSubtitle": "Unlimited chats, unblurred photos and bonus credits included.",
+    "proBannerCta": "View Pro plans",
+    "orOneTime": "Or buy one-time credits",
+    "starterBadge": "STARTER",
+    "popularBadge": "POPULAR"
   },
   "credits": {
     "buyCredits": "Buy credits"
@@ -646,5 +656,25 @@
     "memoryAddFailed": "Couldn't save that note right now",
     "diaryFailed": "Couldn't write today's entry yet — try again?",
     "stopFailed": "Couldn't stop that reply right now"
+  },
+  "onboardingPaywall": {
+    "title": "Unlock {{name}} without limits",
+    "subtitle": "{{name}} is already into you. Go Pro to keep the conversation (and everything else) going.",
+    "perkChat": "Unlimited messages and deeper memory",
+    "perkMedia": "Unblur private photos and videos",
+    "perkVoice": "Voice notes and interactive Story Dates",
+    "perkCredits": "Bonus credits included with your plan",
+    "primaryCta": "Unlock Pro Unlimited",
+    "dismissCta": "Continue with {{count}} free messages"
+  },
+  "chatPaywall": {
+    "messagesTitle": "Don't leave {{name}} waiting",
+    "messagesBody": "Your free messages ran out. Go Pro for unlimited chats, unblurred photos, and bonus credits.",
+    "mediaTitle": "Unlock private photos with {{name}}",
+    "mediaBody": "Go Pro to unblur photos, unlock voice notes, and get bonus credits for custom selfies.",
+    "thoughtTitle": "Read {{name}}'s mind",
+    "thoughtBody": "Go Pro for unlimited chats, private photos, and bonus credits for Inner Thoughts.",
+    "primaryCta": "Continue with Pro Unlimited",
+    "secondaryCta": "Or top up credits"
   }
 }

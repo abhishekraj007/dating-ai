@@ -9,6 +9,7 @@ import { CreditsModal } from "@/components/credits-modal";
 import { PremiumSubscriptionModal } from "@/components/premium-subscription-modal";
 import { useAuthModal } from "@/components/auth/auth-modal-provider";
 import { useChatBillingGate } from "@/hooks/use-chat-billing-gate";
+import { DISABLE_WEB_LOGIN } from "@/lib/web-payment";
 import { toast } from "sonner";
 import type { Id } from "@dating-ai/backend/convex/_generated/dataModel";
 
@@ -18,6 +19,28 @@ interface StartChatButtonProps
 }
 
 export function StartChatButton({
+  aiProfileId,
+  children,
+  ...props
+}: StartChatButtonProps) {
+  const { open } = useAuthModal();
+
+  if (DISABLE_WEB_LOGIN) {
+    return (
+      <Button {...props} onClick={() => open()}>
+        {children}
+      </Button>
+    );
+  }
+
+  return (
+    <AuthenticatedStartChatButton aiProfileId={aiProfileId} {...props}>
+      {children}
+    </AuthenticatedStartChatButton>
+  );
+}
+
+function AuthenticatedStartChatButton({
   aiProfileId,
   children,
   ...props

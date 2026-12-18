@@ -20,6 +20,7 @@ export function useSyncOnboardingPreferences() {
     selectedCharacterId,
     guestOnboardingDone,
     setPendingChatId,
+    setPendingOnboardingPaywall,
     setGuestOnboardingDone,
     reset,
   } = useOnboardingStore();
@@ -75,6 +76,7 @@ export function useSyncOnboardingPreferences() {
           aiProfileId: selectedCharacterId,
           grantFreeMessages: true,
         });
+        setPendingOnboardingPaywall(true);
         setPendingChatId(conversationId);
         await markOnboardingComplete();
         await AsyncStorage.setItem(GUEST_ONBOARDING_KEY, "1");
@@ -106,6 +108,7 @@ export function useSyncOnboardingPreferences() {
     startConversation,
     reset,
     setPendingChatId,
+    setPendingOnboardingPaywall,
     setGuestOnboardingDone,
   ]);
 }

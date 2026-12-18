@@ -1,15 +1,24 @@
 import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import "./globals.css";
-import "yet-another-react-lightbox/styles.css";
-import "yet-another-react-lightbox/plugins/counter.css";
 import Providers from "@/components/providers";
 import { getSiteUrl } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
-const interHeading = Inter({ subsets: ["latin"], variable: "--font-heading" });
+const inter = Inter({
+  subsets: ["latin"],
+  display: "swap",
+  variable: "--font-sans",
+});
 
-const inter = Inter({ subsets: ["latin"], variable: "--font-sans" });
+function getOrigin(url?: string): string | null {
+  if (!url) return null;
+  try {
+    return new URL(url).origin;
+  } catch {
+    return null;
+  }
+}
 
 export const metadata: Metadata = {
   metadataBase: new URL(getSiteUrl()),
@@ -76,12 +85,23 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const convexOrigin = getOrigin(process.env.NEXT_PUBLIC_CONVEX_URL);
+  const cdnOrigin = getOrigin(process.env.NEXT_PUBLIC_CDN_BASE_URL);
+
   return (
     <html
       lang="en"
-      className={cn("dark font-sans", inter.variable, interHeading.variable)}
+      className={cn("dark font-sans", inter.variable)}
       suppressHydrationWarning
     >
+      <head>
+        {convexOrigin ? (
+          <link rel="preconnect" href={convexOrigin} crossOrigin="anonymous" />
+        ) : null}
+        {cdnOrigin ? (
+          <link rel="preconnect" href={cdnOrigin} crossOrigin="anonymous" />
+        ) : null}
+      </head>
       <body className="antialiased">
         <Providers>{children}</Providers>
       </body>

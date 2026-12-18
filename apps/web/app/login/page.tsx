@@ -2,8 +2,9 @@ import { buildPrivatePageMetadata } from "@/lib/public-metadata";
 import { LoginClient } from "./login-client";
 
 export const metadata = buildPrivatePageMetadata({
-  title: "Sign in",
-  description: "Sign in to FeelAI to start private companion chats.",
+  title: "Download FeelChat",
+  description:
+    "Download the FeelChat iPhone app on the App Store to start chatting.",
 });
 
 type LoginPageProps = {

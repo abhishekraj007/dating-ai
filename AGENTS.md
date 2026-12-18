@@ -31,3 +31,4 @@
 - Always make sure code you write is secure and not hackable
 - **ALWAYS Only make changes that are directly requested. Keep solutions simple and focused.**
 - **ALWAYS read and understand relevant files before proposing edits. Do not speculate about code you have not inspected.**
+- **For manual UI verification of the native app, ALWAYS use the `iPhone 17` iOS simulator.**

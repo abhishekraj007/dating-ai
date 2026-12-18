@@ -21,6 +21,7 @@ import {
   type GameResultData,
   type CouplePhotoData,
   type CouplePhotoInviteData,
+  type TeaserPhotoData,
 } from "./bubbles";
 import type { Id } from "@dating-ai/backend/convex/_generated/dataModel";
 import { QuizQuestionBubble } from "./bubbles/QuizQuestionBubble";
@@ -39,6 +40,7 @@ import {
   CouplePhotoProcessingBubble,
 } from "./bubbles/CouplePhotoBubble";
 import { CouplePhotoInviteBubble } from "./bubbles/CouplePhotoInviteBubble";
+import { TeaserPhotoBubble } from "./bubbles/TeaserPhotoBubble";
 import {
   ImageResponseBubble,
   ImageProcessingBubble,
@@ -304,6 +306,14 @@ export const MessageBubble = ({
 
       case "couple_photo_processing":
         return <CouplePhotoProcessingBubble {...bubbleProps} />;
+
+      case "teaser_photo":
+        return (
+          <TeaserPhotoBubble
+            data={structuredContent as TeaserPhotoData}
+            {...bubbleProps}
+          />
+        );
 
       case "couple_photo_invite":
         return (

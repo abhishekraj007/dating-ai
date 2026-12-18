@@ -7,6 +7,7 @@ import { authClient } from "@/lib/auth-client";
 import { AuthModalProvider } from "@/components/auth/auth-modal-provider";
 import { ClientContextSync } from "@/components/client-context-sync";
 import { SidebarProvider } from "@/components/public/sidebar-context";
+import { DISABLE_WEB_LOGIN } from "@/lib/web-payment";
 import { ThemeProvider } from "./theme-provider";
 import { Toaster } from "./ui/sonner";
 
@@ -30,7 +31,7 @@ export default function Providers({ children }: { children: React.ReactNode }) {
     >
       <QueryClientProvider client={queryClient}>
         <ConvexBetterAuthProvider client={convex} authClient={authClient}>
-          <ClientContextSync />
+          {!DISABLE_WEB_LOGIN ? <ClientContextSync /> : null}
           <AuthModalProvider>
             <SidebarProvider>{children}</SidebarProvider>
           </AuthModalProvider>
