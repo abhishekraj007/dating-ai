@@ -12,6 +12,7 @@ import type { AIBubbleProps, TeaserPhotoData } from "./message-types";
 
 interface TeaserPhotoBubbleProps extends AIBubbleProps {
   data: TeaserPhotoData;
+  onUnlock?: () => void;
 }
 
 /**
@@ -23,6 +24,7 @@ export function TeaserPhotoBubble({
   avatarUrl,
   profileName,
   time,
+  onUnlock,
 }: TeaserPhotoBubbleProps) {
   const { isPremium, isLoading } = useCredits();
   const imageUrl = useQuery(
@@ -41,7 +43,10 @@ export function TeaserPhotoBubble({
       profileName={profileName}
       time={time}
     >
-      <View className="bg-surface rounded-2xl rounded-tl-sm overflow-hidden">
+      <View
+        className="bg-surface rounded-2xl rounded-tl-sm overflow-hidden"
+        style={{ width: MEDIA_PREVIEW_SIZE.width }}
+      >
         {isLoading || !imageUrl ? (
           <MediaPlaceholder {...MEDIA_PREVIEW_SIZE} showSpinner />
         ) : isPremium ? (
@@ -61,6 +66,8 @@ export function TeaserPhotoBubble({
               profileName={profileName}
               profileAvatar={avatarUrl}
               borderRadius={0}
+              blurRadius={12}
+              onPressUnlock={onUnlock}
             />
           </View>
         )}

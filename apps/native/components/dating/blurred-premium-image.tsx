@@ -18,6 +18,8 @@ interface BlurredPremiumImageProps {
   profileAvatar?: string | null;
   borderRadius?: number;
   mediaType?: "photo" | "video";
+  blurRadius?: number;
+  onPressUnlock?: () => void;
 }
 
 export function BlurredPremiumImage({
@@ -28,6 +30,8 @@ export function BlurredPremiumImage({
   profileAvatar,
   borderRadius = 16,
   mediaType = "photo",
+  blurRadius = 28,
+  onPressUnlock,
 }: BlurredPremiumImageProps) {
   const { t } = useTranslation();
   const [showUnlockModal, setShowUnlockModal] = useState(false);
@@ -50,6 +54,11 @@ export function BlurredPremiumImage({
       return;
     }
 
+    if (onPressUnlock) {
+      onPressUnlock();
+      return;
+    }
+
     setShowUnlockModal(true);
   };
 
@@ -63,8 +72,9 @@ export function BlurredPremiumImage({
           source={imageSource}
           style={[styles.image, { width, height, borderRadius }]}
           contentFit="cover"
-          blurRadius={60}
-          cachePolicy="disk"
+          blurRadius={blurRadius}
+          cachePolicy="memory-disk"
+          transition={150}
         />
         <View style={[styles.overlay, { width, height, borderRadius }]}>
           <View style={styles.lockBadge}>
@@ -94,7 +104,7 @@ export function BlurredPremiumImage({
               source={imageSource}
               style={styles.modalImage}
               contentFit="cover"
-              blurRadius={60}
+              blurRadius={28}
               cachePolicy="memory-disk"
             />
 

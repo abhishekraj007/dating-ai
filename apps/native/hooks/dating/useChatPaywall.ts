@@ -5,8 +5,6 @@ import { useTranslation } from "@/hooks/use-translation";
 import { useOnboardingStore } from "@/stores/onboarding-store";
 import type { ChatPaywallReason } from "@/components/dating/chat-paywall-sheet";
 
-const ONBOARDING_PAYWALL_DELAY_MS = 500;
-
 interface UseChatPaywallOptions {
   isPremium: boolean;
   isReady: boolean;
@@ -43,18 +41,9 @@ export function useChatPaywall({
       return;
     }
 
+    // Clear the legacy flag without blocking the opening teaser arrival.
     setPendingOnboardingPaywall(false);
-
-    if (isPremium) {
-      return;
-    }
-
-    const timer = setTimeout(
-      () => setIsOnboardingPaywallOpen(true),
-      ONBOARDING_PAYWALL_DELAY_MS,
-    );
-    return () => clearTimeout(timer);
-  }, [isPremium, isReady, pendingOnboardingPaywall, setPendingOnboardingPaywall]);
+  }, [isReady, pendingOnboardingPaywall, setPendingOnboardingPaywall]);
 
   const openConversionWall = (nextReason: ChatPaywallReason) => {
     if (isPremium) {

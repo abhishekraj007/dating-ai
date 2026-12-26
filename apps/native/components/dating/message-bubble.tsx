@@ -22,6 +22,7 @@ import {
   type CouplePhotoData,
   type CouplePhotoInviteData,
   type TeaserPhotoData,
+  type TeaserVoiceData,
 } from "./bubbles";
 import type { Id } from "@dating-ai/backend/convex/_generated/dataModel";
 import { QuizQuestionBubble } from "./bubbles/QuizQuestionBubble";
@@ -41,6 +42,7 @@ import {
 } from "./bubbles/CouplePhotoBubble";
 import { CouplePhotoInviteBubble } from "./bubbles/CouplePhotoInviteBubble";
 import { TeaserPhotoBubble } from "./bubbles/TeaserPhotoBubble";
+import { TeaserVoiceBubble } from "./bubbles/TeaserVoiceBubble";
 import {
   ImageResponseBubble,
   ImageProcessingBubble,
@@ -77,6 +79,10 @@ interface MessageBubbleProps {
   onUnlockCouplePhoto?: (photoId: Id<"couplePhotos">) => void;
   unlockedCouplePhotoIds?: ReadonlySet<string>;
   unlockingCouplePhotoId?: string | null;
+  onUnlockPhoto?: () => void;
+  onUnlockVoice?: () => void;
+  onPlayProVoice?: () => void;
+  isGeneratingVoice?: boolean;
 }
 
 /**
@@ -102,6 +108,10 @@ export const MessageBubble = ({
   onUnlockCouplePhoto,
   unlockedCouplePhotoIds,
   unlockingCouplePhotoId,
+  onUnlockPhoto,
+  onUnlockVoice,
+  onPlayProVoice,
+  isGeneratingVoice,
 }: MessageBubbleProps) => {
   const time = format(new Date(timestamp), "HH:mm");
   const bubbleProps = { avatarUrl, profileName, time };
@@ -311,6 +321,18 @@ export const MessageBubble = ({
         return (
           <TeaserPhotoBubble
             data={structuredContent as TeaserPhotoData}
+            onUnlock={onUnlockPhoto}
+            {...bubbleProps}
+          />
+        );
+
+      case "teaser_voice":
+        return (
+          <TeaserVoiceBubble
+            data={structuredContent as TeaserVoiceData}
+            onUnlock={onUnlockVoice}
+            onPlayAsPro={onPlayProVoice}
+            isGeneratingVoice={isGeneratingVoice}
             {...bubbleProps}
           />
         );

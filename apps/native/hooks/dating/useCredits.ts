@@ -19,6 +19,7 @@ export function useCredits() {
 
   const currentCredits = credits?.credits ?? 0;
   const isPremium = credits?.isPremium ?? false;
+  const canAccessChat = credits?.canAccessChat ?? isPremium;
   const dailyFreeMessagesRemaining = credits?.dailyFreeMessagesRemaining ?? 0;
   const dailyFreeMessagesLimit = credits?.dailyFreeMessagesLimit ?? 10;
   const currentStreak = credits?.currentStreak ?? 0;
@@ -39,6 +40,7 @@ export function useCredits() {
   return {
     credits: currentCredits,
     isPremium,
+    canAccessChat,
     isLoading: credits === undefined,
     dailyFreeMessagesRemaining,
     dailyFreeMessagesLimit,

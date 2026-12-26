@@ -50,7 +50,9 @@
     "newMatches": "New Matches",
     "aiProfile": "AI Profile",
     "emptyTitle": "No Conversations Yet",
-    "emptyDescription": "Start chatting with AI profiles from the Explore tab!"
+    "emptyDescription": "Start chatting with AI profiles from the Explore tab!",
+    "privatePhoto": "Sent a private photo",
+    "privateVoiceNote": "Sent a private voice note"
   },
   "auth": {
     "tagline": "Lonely moments happen. Find company that never sleeps, talk with your AI friends anytime.",
@@ -674,7 +676,25 @@
     "mediaBody": "Go Pro to unblur photos, unlock voice notes, and get bonus credits for custom selfies.",
     "thoughtTitle": "Read {{name}}'s mind",
     "thoughtBody": "Go Pro for unlimited chats, private photos, and bonus credits for Inner Thoughts.",
-    "primaryCta": "Continue with Pro Unlimited",
-    "secondaryCta": "Or top up credits"
+    "primaryCta": "Unlock Everything with Pro",
+    "secondaryCta": "Or top up credits",
+    "locked_chatTitle": "{{name}} is waiting for you",
+    "locked_chatBody": "Unlock Pro to reply, unblur their private photo, and listen to their voice note.",
+    "voiceTitle": "Hear {{name}}'s voice",
+    "voiceBody": "Unlock Pro to play this private voice note, reply with unlimited chat, and unblur photos.",
+    "waitingPhoto": "1 private photo ready to unblur",
+    "waitingVoice": "1 private voice note waiting",
+    "waitingChat": "Unlimited chat & all companions"
+  },
+  "teaserVoice": {
+    "label": "Private voice note",
+    "tapToListen": "Tap to unlock & listen",
+    "tapToPlayPro": "Tap to hear {{name}}'s voice",
+    "generating": "Recording voice note..."
+  },
+  "lockedChat": {
+    "teasersWaiting": "{{name}} sent a private photo & voice note",
+    "unlockSubtitle": "Unlock unlimited chat with {{name}}",
+    "cta": "Unlock Chat with {{name}}"
   }
 }

@@ -1,6 +1,7 @@
 import { ConvexError, v } from "convex/values";
 import { mutation, internalMutation } from "../../_generated/server";
 import type { MutationCtx } from "../../_generated/server";
+import type { Id } from "../../_generated/dataModel";
 import { internal } from "../../_generated/api";
 import {
   abortStream,
@@ -25,6 +26,7 @@ import {
   calculateCompatibilityScore,
   createAIProfileAgent,
 } from "./agent";
+import { canUserAccessChat } from "../credits/access";
 import { CREDITS_PRICING } from "../credits/pricing";
 import { incrementDailyMissionMetric } from "../credits/missions";
 import { getUtcDateKey } from "../credits/queries";
@@ -258,6 +260,16 @@ export const sendMessage = mutation({
     const isMediaRequest = isVideoRequest || isImageRequest;
     const mediaCost = isVideoRequest ? videoCost : imageCost;
     const isPremium = Boolean(profile.isPremium);
+    const hasChatAccess = await canUserAccessChat(
+      ctx,
+      user._id,
+      currentCredits,
+      isPremium,
+    );
+    if (!hasChatAccess) {
+      throw new Error("Premium required");
+    }
+
     const today = getUtcDateKey(0);
     const dailyUsedToday =
       profile.dailyFreeMessagesDate === today
@@ -403,6 +415,133 @@ const TEASER_PHOTO_CAPTIONS = [
   "I probably shouldn't send this, but here you go.",
   "Something I've been wanting to show you.",
 ] as const;
+
+const TEASER_VOICE_PREVIEWS = [
+  "Hey... I probably shouldn't say this out loud, but",
+  "Okay wait, I had to send you a voice note because",
+  "Just you and me for a second... I was thinking",
+  "Don't laugh, I recorded this twice before sending",
+] as const;
+
+const TEASER_VOICE_DURATIONS = [7, 8, 9, 10, 11] as const;
+
+async function insertOpeningTeaserPack(
+  ctx: MutationCtx,
+  conversationId: Id<"aiConversations">,
+): Promise<boolean> {
+  const conversation = await ctx.db.get(conversationId);
+  if (!conversation || conversation.hasSentTeaserPhoto) {
+    return false;
+  }
+
+  const userProfile = await ctx.db
+    .query("profile")
+    .withIndex("by_auth_user_id", (q) =>
+      q.eq("authUserId", conversation.userId),
+    )
+    .unique();
+  if (userProfile?.isPremium) {
+    return false;
+  }
+
+  const aiProfile = await ctx.db.get(conversation.aiProfileId);
+  if (!aiProfile || aiProfile.status !== "active") {
+    return false;
+  }
+
+  const imageKeys = aiProfile.profileImageKeys ?? [];
+  const imageKey =
+    imageKeys.find((key) => key !== aiProfile.avatarImageKey) ?? imageKeys[0];
+
+  const seed = conversationId.charCodeAt(conversationId.length - 1);
+  const caption = TEASER_PHOTO_CAPTIONS[seed % TEASER_PHOTO_CAPTIONS.length];
+  const previewText =
+    TEASER_VOICE_PREVIEWS[seed % TEASER_VOICE_PREVIEWS.length];
+  const durationSec =
+    TEASER_VOICE_DURATIONS[seed % TEASER_VOICE_DURATIONS.length];
+
+  await ctx.db.patch(conversationId, {
+    hasSentTeaserPhoto: true,
+    lastMessageAt: Date.now(),
+    lastMessagePreview: imageKey
+      ? "Sent a private photo & voice note"
+      : "Sent a private voice note",
+    lastMessageRole: "assistant",
+  });
+
+  if (imageKey) {
+    await saveMessage(ctx, components.agent, {
+      threadId: conversation.threadId,
+      userId: conversation.userId,
+      message: {
+        role: "assistant",
+        content: JSON.stringify({
+          type: "teaser_photo",
+          profileId: conversation.aiProfileId,
+          imageKey,
+          caption,
+        }),
+      },
+      agentName: aiProfile.name,
+    });
+  }
+
+  await saveMessage(ctx, components.agent, {
+    threadId: conversation.threadId,
+    userId: conversation.userId,
+    message: {
+      role: "assistant",
+      content: JSON.stringify({
+        type: "teaser_voice",
+        durationSec,
+        previewText,
+        label: "Private voice note",
+      }),
+    },
+    agentName: aiProfile.name,
+  });
+
+  return true;
+}
+
+/**
+ * Drops a blurred private photo and locked voice note right after the
+ * companion's opening text for free users. Sent at most once per chat.
+ */
+export const saveOpeningTeaserPack = internalMutation({
+  args: {
+    conversationId: v.id("aiConversations"),
+  },
+  returns: v.null(),
+  handler: async (ctx, { conversationId }) => {
+    await insertOpeningTeaserPack(ctx, conversationId);
+    return null;
+  },
+});
+
+/**
+ * Ensures older free conversations opened after rollout also receive
+ * the blurred private photo and locked voice note once.
+ */
+export const ensureOpeningTeasers = mutation({
+  args: {
+    conversationId: v.id("aiConversations"),
+  },
+  returns: v.boolean(),
+  handler: async (ctx, { conversationId }) => {
+    const user = await authComponent.safeGetAuthUser(ctx);
+    if (!user) {
+      return false;
+    }
+
+    const conversation = await ctx.db.get(conversationId);
+    if (!conversation || conversation.userId !== user._id) {
+      return false;
+    }
+
+    return await insertOpeningTeaserPack(ctx, conversationId);
+  },
+});
 
 /**
  * Drops a blurred teaser photo into a free user's conversation to create

@@ -186,6 +186,13 @@ export interface TeaserPhotoData {
   caption?: string;
 }
 
+export interface TeaserVoiceData {
+  type: "teaser_voice";
+  durationSec: number;
+  previewText?: string;
+  label?: string;
+}
+
 export type StructuredContent =
   | QuizQuestionData
   | QuizAnswerResultData
@@ -211,6 +218,7 @@ export type StructuredContent =
   | CouplePhotoInviteData
   | CouplePhotoProcessingData
   | TeaserPhotoData
+  | TeaserVoiceData
   | { type: string; message?: string };
 
 // Shared props for AI bubble components

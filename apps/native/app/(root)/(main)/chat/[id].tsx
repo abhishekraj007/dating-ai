@@ -202,6 +202,9 @@ export default function ChatScreen() {
     handleOpenCreditsModal,
     handleOpenBuyCredits,
     handleGoBack,
+    isChatLocked,
+    hasLockedTeasers,
+    teaserImageUrl,
     freeMessagesTotalRemaining,
     isOnboardingPaywallOpen,
     closeOnboardingPaywall,
@@ -210,6 +213,9 @@ export default function ChatScreen() {
     isUnlockingPro,
     handleUnlockPro,
     handleBuyCreditsInstead,
+    handleOpenPhotoPaywall,
+    handleOpenVoicePaywall,
+    handleOpenLockedChatPaywall,
   } = useChatScreen();
 
   return (
@@ -417,6 +423,10 @@ export default function ChatScreen() {
               onUnlockCouplePhoto={handleUnlockCouplePhoto}
               unlockedCouplePhotoIds={unlockedCouplePhotoIds}
               unlockingCouplePhotoId={unlockingCouplePhotoId}
+              onUnlockPhoto={handleOpenPhotoPaywall}
+              onUnlockVoice={handleOpenVoicePaywall}
+              onPlayProVoice={handleRequestVoiceNote}
+              isGeneratingVoice={isRequestingVoiceNote}
             />
           </KeyboardGestureArea>
 
@@ -463,6 +473,10 @@ export default function ChatScreen() {
               onOpenSuggestionsSheet={handleOpenSuggestionsSheet}
               freeMessagesRemaining={freeMessagesTotalRemaining}
               onPressUpgrade={handleOpenCreditsModal}
+              isChatLocked={isChatLocked}
+              companionName={profile?.name}
+              hasLockedTeasers={hasLockedTeasers}
+              onPressUnlockChat={handleOpenLockedChatPaywall}
             />
           </KeyboardStickyView>
         </View>
@@ -635,9 +649,11 @@ export default function ChatScreen() {
       <ChatPaywallSheet
         isOpen={chatPaywallReason !== null}
         onClose={closeChatPaywall}
-        reason={chatPaywallReason ?? "messages"}
+        reason={chatPaywallReason ?? "locked_chat"}
         companionName={profile?.name ?? t("chat.thisAi")}
         companionAvatarUrl={profile?.avatarUrl}
+        teaserImageUrl={teaserImageUrl}
+        showCreditsOption={chatPaywallReason === "thought"}
         isUnlocking={isUnlockingPro}
         onSubscribe={() => void handleUnlockPro()}
         onBuyCredits={handleBuyCreditsInstead}

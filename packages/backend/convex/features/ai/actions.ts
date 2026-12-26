@@ -1133,6 +1133,19 @@ export const generateOpeningMessage = internalAction({
       },
     );
 
+    const userProfile = await ctx.runQuery(
+      internal.features.ai.internalQueries.getUserProfileInternal,
+      { userId: conversation.userId },
+    );
+
+    if (!userProfile?.isPremium) {
+      await ctx.scheduler.runAfter(
+        900,
+        internal.features.ai.mutations.saveOpeningTeaserPack,
+        { conversationId },
+      );
+    }
+
     return null;
   },
 });

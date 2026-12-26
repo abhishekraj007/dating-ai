@@ -27,6 +27,7 @@ export {
 } from "./CouplePhotoBubble";
 export { CouplePhotoInviteBubble } from "./CouplePhotoInviteBubble";
 export { TeaserPhotoBubble } from "./TeaserPhotoBubble";
+export { TeaserVoiceBubble } from "./TeaserVoiceBubble";
 export {
   AITextBubble,
   UserTextBubble,
