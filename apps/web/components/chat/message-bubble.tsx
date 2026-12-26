@@ -187,6 +187,13 @@ function parseContent(content: string) {
     };
   }
 
+  if (structured.type === "teaser_voice") {
+    return {
+      kind: "text" as const,
+      text: "Sent you a private voice note. Open the FeelChat iPhone app to listen.",
+    };
+  }
+
   return { kind: "text" as const, text: content };
 }
 

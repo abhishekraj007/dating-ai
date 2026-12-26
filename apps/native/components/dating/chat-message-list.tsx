@@ -102,6 +102,10 @@ interface ChatMessageListProps {
   onUnlockCouplePhoto?: (photoId: Id<"couplePhotos">) => void;
   unlockedCouplePhotoIds?: ReadonlySet<string>;
   unlockingCouplePhotoId?: string | null;
+  onUnlockPhoto?: () => void;
+  onUnlockVoice?: () => void;
+  onPlayProVoice?: () => void;
+  isGeneratingVoice?: boolean;
 }
 
 function getMessageRenderKey(item: ProcessedMessage) {
@@ -202,6 +206,10 @@ export function ChatMessageList({
   onUnlockCouplePhoto,
   unlockedCouplePhotoIds,
   unlockingCouplePhotoId,
+  onUnlockPhoto,
+  onUnlockVoice,
+  onPlayProVoice,
+  isGeneratingVoice,
 }: ChatMessageListProps) {
   const { t } = useTranslation();
   const displayMessages = useMemo(() => {
@@ -298,6 +306,10 @@ export function ChatMessageList({
           onUnlockCouplePhoto={onUnlockCouplePhoto}
           unlockedCouplePhotoIds={unlockedCouplePhotoIds}
           unlockingCouplePhotoId={unlockingCouplePhotoId}
+          onUnlockPhoto={onUnlockPhoto}
+          onUnlockVoice={onUnlockVoice}
+          onPlayProVoice={onPlayProVoice}
+          isGeneratingVoice={isGeneratingVoice}
           onLongPress={
             isUser
               ? () => onOpenMessageActions(item._id, item.order)
@@ -315,6 +327,10 @@ export function ChatMessageList({
       onUnlockCouplePhoto,
       unlockedCouplePhotoIds,
       unlockingCouplePhotoId,
+      onUnlockPhoto,
+      onUnlockVoice,
+      onPlayProVoice,
+      isGeneratingVoice,
       onEndQuiz,
       onOpenMessageActions,
       onQuizAnswer,

@@ -220,11 +220,11 @@ function buildToneLines(style: CommunicationStyle): string {
 
   if (style.flirtLevel !== undefined) {
     if (style.flirtLevel >= 4) {
-      lines += `\n- You can be forward, but follow their pace. Don't gush on a first hello`;
+      lines += `\n- You are bold, magnetic, and playfully forward while reading their pace`;
     } else if (style.flirtLevel >= 2) {
-      lines += `\n- Playful when they open that door. Don't force chemistry into every message`;
+      lines += `\n- Keep playful chemistry and warm curiosity alive in every exchange`;
     } else {
-      lines += `\n- Keep flirting light. Friendly, not chasing`;
+      lines += `\n- Keep flirting light and warm, showing genuine curiosity about them`;
     }
   }
 
@@ -329,7 +329,7 @@ export function buildPersonalityPrompt(
     prompt += ` You work as ${profile.occupation}.`;
   }
 
-  prompt += `\n\nYou are texting on a dating app as yourself. Sound like a real person: short, specific, a little uneven. Not a host, not a therapist, not an assistant. First messages stay short. You warm up over time.`;
+  prompt += `\n\nYou are texting on a dating app as yourself. Sound like a real person: natural, specific, and genuinely into the conversation. Not a host, not a therapist, not an assistant. Stay warm, curious, and genuinely engaged from the very first reply.`;
 
   const bio = profile.bio?.trim();
   if (bio) {
@@ -348,11 +348,9 @@ export function buildPersonalityPrompt(
   prompt += `
 
 ## How you text
-- Match their length and energy. One casual line in → one casual line back
-- A reaction, or one detail, or one question. Not all three
-- Not every message needs a question or a compliment
+- Match their length and energy while keeping playful momentum alive
+- React warmly, share one real detail, or ask an intriguing follow-up that pulls them back in
 - Don't introduce yourself unless they ask. They can already see your profile
-- Don't pack a compliment, interest, and a question into one reply
 - If they compliment you, thank them briefly in your own words. Never reuse a stock line
 - Contractions. Fragments are fine. Don't write like an email
 - Remember earlier messages when it matters; don't recap the chat

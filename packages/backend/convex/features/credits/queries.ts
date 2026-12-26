@@ -1,6 +1,7 @@
 import { query } from "../../_generated/server";
 import { v } from "convex/values";
 import * as Users from "../../model/user";
+import { canUserAccessChat } from "./access";
 import { CREDITS_PRICING } from "./pricing";
 
 export function getUtcDateKey(offsetDays = 0): string {
@@ -31,6 +32,7 @@ export const getUserCredits = query({
     v.object({
       credits: v.number(),
       isPremium: v.boolean(),
+      canAccessChat: v.boolean(),
       name: v.string(),
       dailyFreeMessagesRemaining: v.number(),
       dailyFreeMessagesLimit: v.number(),
@@ -66,9 +68,18 @@ export const getUserCredits = query({
       hasCheckedInToday || lastCheckInDate === yesterday ? storedStreak : 0;
     const nextStreak = hasCheckedInToday ? currentStreak : currentStreak + 1;
 
-    return {
-      credits: profile?.credits ?? 0,
+    const creditsBalance = profile?.credits ?? 0;
+    const canAccessChat = await canUserAccessChat(
+      ctx,
+      userData.userMetadata._id,
+      creditsBalance,
       isPremium,
+    );
+
+    return {
+      credits: creditsBalance,
+      isPremium,
+      canAccessChat,
       name: profile?.name ?? userData.userMetadata.name ?? "",
       dailyFreeMessagesRemaining,
       dailyFreeMessagesLimit: CREDITS_PRICING.DAILY_FREE_MESSAGES,

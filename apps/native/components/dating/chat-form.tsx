@@ -24,6 +24,7 @@ import {
 import { useTranslation } from "@/hooks/use-translation";
 import { useColorScheme } from "@/lib/use-color-scheme";
 import { FreeMessagesPill } from "./free-messages-pill";
+import { LockedChatBar } from "./locked-chat-bar";
 
 export const KEYBOARD_GAP = 8;
 const MIN_BOTTOM_PADDING = 16;
@@ -80,6 +81,10 @@ interface ChatFormProps {
   onOpenSuggestionsSheet: () => void;
   freeMessagesRemaining?: number | null;
   onPressUpgrade?: () => void;
+  isChatLocked?: boolean;
+  companionName?: string;
+  hasLockedTeasers?: boolean;
+  onPressUnlockChat?: () => void;
 }
 
 export function ChatForm({
@@ -114,6 +119,10 @@ export function ChatForm({
   onOpenSuggestionsSheet,
   freeMessagesRemaining = null,
   onPressUpgrade,
+  isChatLocked = false,
+  companionName,
+  hasLockedTeasers = false,
+  onPressUnlockChat,
 }: ChatFormProps) {
   const { t } = useTranslation();
   const { bottom: safeAreaBottom } = useSafeAreaInsets();
@@ -125,6 +134,24 @@ export function ChatForm({
   const bottomOverlayInset = isKeyboardOpen
     ? 0
     : Math.max(safeAreaBottom, MIN_BOTTOM_PADDING);
+
+  if (isChatLocked && onPressUnlockChat) {
+    return (
+      <View
+        pointerEvents="auto"
+        ref={composerRef}
+        onLayout={onComposerLayout}
+        style={styles.container}
+      >
+        <LockedChatBar
+          companionName={companionName ?? t("chat.thisAi")}
+          hasTeasers={hasLockedTeasers}
+          onPressUnlock={onPressUnlockChat}
+          bottomInset={bottomOverlayInset}
+        />
+      </View>
+    );
+  }
 
   return (
     <View

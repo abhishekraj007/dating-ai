@@ -4,7 +4,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { useState } from "react";
 import { Avatar, Skeleton } from "heroui-native";
-import { Image } from "lucide-react-native";
+import { Image, Lock, Mic } from "lucide-react-native";
 import { Image as ExpoImage } from "expo-image";
 import { Header } from "@/components";
 import { CachedAvatarImage } from "@/components/cached-avatar-image";
@@ -13,7 +13,7 @@ import {
   LevelBadge,
 } from "@/components/dating";
 import { parseStructuredContent } from "@/components/dating/bubbles/message-types";
-import { useCatalogCache, useConversations, useStartConversation } from "@/hooks/dating";
+import { useCatalogCache, useConversations, useCredits, useStartConversation } from "@/hooks/dating";
 import { useLikedProfiles } from "@/hooks/dating/useForYou";
 import { formatDistanceToNow } from "date-fns";
 import { useThemeColor } from "heroui-native";
@@ -32,7 +32,9 @@ export default function ChatsScreen() {
   const { profiles: likedProfiles, isLoading: isLoadingLikes } =
     useLikedProfiles();
   const { startConversation } = useStartConversation();
+  const { isPremium } = useCredits();
   const mutedColor = useThemeColor("muted");
+  const foregroundColor = useThemeColor("foreground");
 
   // Filter liked profiles that don't have conversations yet (new matches)
   const conversationProfileIds = new Set(
@@ -114,14 +116,30 @@ export default function ChatsScreen() {
         return { text: t("couplePhoto.chatPreview"), isImage: true };
       }
       if (structuredContent.type === "couple_photo_invite") {
-        return { text: t("couplePhoto.invitePreview"), isImage: false };
+        return { text: t("couplePhoto.invitePreview"), isImage: false, isVoice: false, isLocked: false };
+      }
+      if (structuredContent.type === "teaser_photo") {
+        return {
+          text: t("chats.privatePhoto"),
+          isImage: true,
+          isVoice: false,
+          isLocked: !isPremium,
+        };
+      }
+      if (structuredContent.type === "teaser_voice") {
+        return {
+          text: t("chats.privateVoiceNote"),
+          isImage: false,
+          isVoice: true,
+          isLocked: !isPremium,
+        };
       }
 
-      return { text: t("chats.startConversation"), isImage: false };
+      return { text: t("chats.startConversation"), isImage: false, isVoice: false, isLocked: false };
     }
 
     const bubbles = content.trim().split(/\n\s*\n/);
-    return { text: bubbles[bubbles.length - 1], isImage: false };
+    return { text: bubbles[bubbles.length - 1], isImage: false, isVoice: false, isLocked: false };
   };
 
   const renderNewMatches = () => {
@@ -260,17 +278,35 @@ export default function ChatsScreen() {
             </Text>
             <LevelBadge level={item.relationshipLevel} size="sm" />
           </View>
-          <View className="flex-row items-center gap-1 mt-0.5">
-            {lastMessage.isImage && <Image size={14} color={mutedColor} />}
-            <Text className="text-muted text-sm flex-1" numberOfLines={1}>
+          <View className="flex-row items-center gap-1.5 mt-0.5">
+            {lastMessage.isLocked ? (
+              <Lock size={13} color={foregroundColor} />
+            ) : lastMessage.isImage ? (
+              <Image size={14} color={mutedColor} />
+            ) : lastMessage.isVoice ? (
+              <Mic size={13} color={mutedColor} />
+            ) : null}
+            <Text
+              className={
+                lastMessage.isLocked
+                  ? "text-foreground font-medium text-sm flex-1"
+                  : "text-muted text-sm flex-1"
+              }
+              numberOfLines={1}
+            >
               {lastMessage.text}
             </Text>
           </View>
         </View>
 
-        <Text className="text-muted text-xs">
-          {formatTime(item.lastMessageAt)}
-        </Text>
+        <View className="items-end gap-1.5">
+          <Text className="text-muted text-xs">
+            {formatTime(item.lastMessageAt)}
+          </Text>
+          {lastMessage.isLocked ? (
+            <View className="h-2 w-2 rounded-full bg-danger" />
+          ) : null}
+        </View>
       </Pressable>
     );
   };
@@ -318,6 +354,7 @@ export default function ChatsScreen() {
             data={conversations}
             renderItem={renderConversation}
             keyExtractor={(item) => item?._id ?? ""}
+            extraData={`${foregroundColor}:${mutedColor}:${isPremium}`}
             estimatedItemSize={76}
             recycleItems
             style={{ flex: 1 }}

@@ -135,7 +135,6 @@ export default function ExploreScreen() {
         <Header
           title={t("tabs.explore")}
           showSettings={false}
-          hidePaywall
           hideCredits
           rightContent={
             <Button

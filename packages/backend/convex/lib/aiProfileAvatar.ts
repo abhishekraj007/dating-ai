@@ -11,11 +11,13 @@ export const DEFAULT_AVATAR_IMAGE_QUALITY = 90;
 export type AvatarImageRequest = {
   imageWidth?: number;
   imageQuality?: number;
+  imageBlur?: number;
 };
 
 export type AvatarImageTransform = {
   width: number;
   quality: number;
+  blur?: number;
 };
 
 export const avatarImageQueryArgs = {
@@ -29,6 +31,7 @@ export function resolveAvatarImageTransform(
   return {
     width: args?.imageWidth ?? DEFAULT_AVATAR_IMAGE_WIDTH,
     quality: args?.imageQuality ?? DEFAULT_AVATAR_IMAGE_QUALITY,
+    blur: args?.imageBlur,
   };
 }
 
@@ -64,9 +67,12 @@ function buildCdnTransformUrl(
     `quality=${transform.quality}`,
     "fit=scale-down",
     "format=auto",
-  ].join(",");
+  ];
+  if (transform.blur && transform.blur > 0) {
+    options.push(`blur=${Math.round(transform.blur)}`);
+  }
 
-  return `${cdnBaseUrl}/cdn-cgi/image/${options}/${avatarImageKey.replace(/^\/+/, "")}`;
+  return `${cdnBaseUrl}/cdn-cgi/image/${options.join(",")}/${avatarImageKey.replace(/^\/+/, "")}`;
 }
 
 export function buildAiProfileAvatarUrl(

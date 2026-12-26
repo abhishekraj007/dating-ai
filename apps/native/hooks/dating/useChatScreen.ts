@@ -1,6 +1,8 @@
 import { useState, useRef, useCallback, useMemo, useEffect } from "react";
 import { Alert, BackHandler, Platform } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
+import { useMutation, useQuery } from "convex/react";
+import { api } from "@dating-ai/backend";
 import { Id } from "@dating-ai/backend/convex/_generated/dataModel";
 import { useConversation } from "./useConversations";
 import {
@@ -26,6 +28,39 @@ import type { ChatPaywallReason } from "@/components/dating/chat-paywall-sheet";
 
 const AI_RESPONSE_WAIT_TIMEOUT_MS = 15000;
 const openedCreditsRequiredMessageIds = new Set<string>();
+
+function findLatestTeaserPhoto(
+  messages: Array<{ role: string; content: string }>,
+): { profileId: string; imageKey: string } | null {
+  for (let i = messages.length - 1; i >= 0; i--) {
+    const entry = messages[i];
+    if (entry.role === "user") continue;
+    try {
+      const parsed = JSON.parse(entry.content);
+      if (
+        parsed?.type === "teaser_photo" &&
+        typeof parsed.profileId === "string" &&
+        typeof parsed.imageKey === "string"
+      ) {
+        return { profileId: parsed.profileId, imageKey: parsed.imageKey };
+      }
+    } catch {
+      continue;
+    }
+  }
+  return null;
+}
+
+function hasTeaserMessages(
+  messages: Array<{ role: string; content: string }>,
+): boolean {
+  return messages.some(
+    (entry) =>
+      entry.role !== "user" &&
+      (entry.content.includes('"teaser_photo"') ||
+        entry.content.includes('"teaser_voice"')),
+  );
+}
 
 function getLatestCreditsRequiredMessageId(
   messages: Array<{ _id: string; role: string; content: string }>,
@@ -124,11 +159,16 @@ export function useChatScreen() {
 
   const { sendMessage, sendMessageWithOptimistic, retryMessage, stopResponse } =
     useSendMessage();
+  const ensureOpeningTeasers = useMutation(
+    api.features.ai.mutations.ensureOpeningTeasers,
+  );
+  const ensuredTeaserIdsRef = useRef<Set<string>>(new Set());
 
   // Credits and engagement for client-side checking
   const {
     credits,
     isPremium,
+    canAccessChat,
     isLoading: isCreditsLoading,
     dailyFreeMessagesRemaining,
     canSendFreeText,
@@ -327,6 +367,58 @@ export function useChatScreen() {
     paywall.openConversionWall(reason);
   };
 
+  const handleOpenPhotoPaywall = () => openConversionWall("media");
+  const handleOpenVoicePaywall = () => openConversionWall("voice");
+  const handleOpenLockedChatPaywall = () => openConversionWall("locked_chat");
+
+  const isChatLocked = !isCreditsLoading && !canAccessChat;
+
+  const latestTeaserPhoto = findLatestTeaserPhoto(messages);
+  const hasLockedTeasers = hasTeaserMessages(messages);
+  const teaserImageUrl = useQuery(
+    api.features.ai.queries.getTeaserPhotoUrl,
+    latestTeaserPhoto
+      ? {
+          profileId: latestTeaserPhoto.profileId as Id<"aiProfiles">,
+          imageKey: latestTeaserPhoto.imageKey,
+        }
+      : "skip",
+  );
+
+  useEffect(() => {
+    if (
+      !conversation?._id ||
+      isLoadingConversation ||
+      isCreditsLoading ||
+      isPremium ||
+      conversation.hasSentTeaserPhoto ||
+      conversation.openingMessageStatus === "pending"
+    ) {
+      return;
+    }
+
+    const convKey = String(conversation._id);
+    if (ensuredTeaserIdsRef.current.has(convKey)) {
+      return;
+    }
+
+    ensuredTeaserIdsRef.current.add(convKey);
+    void ensureOpeningTeasers({
+      conversationId: conversation._id as Id<"aiConversations">,
+    }).catch((error) => {
+      console.error("Failed to ensure opening teasers:", error);
+      ensuredTeaserIdsRef.current.delete(convKey);
+    });
+  }, [
+    conversation?._id,
+    conversation?.hasSentTeaserPhoto,
+    conversation?.openingMessageStatus,
+    ensureOpeningTeasers,
+    isCreditsLoading,
+    isLoadingConversation,
+    isPremium,
+  ]);
+
   const freeMessagesTotalRemaining = isPremium
     ? null
     : (conversation?.freeMessagesRemaining ?? 0) +
@@ -409,13 +501,18 @@ export function useChatScreen() {
         return false;
       }
 
+      if (isChatLocked) {
+        openConversionWall("locked_chat");
+        return false;
+      }
+
       if (
         !isPremium &&
         !hasFreeTextMessages &&
         !canSendFreeText &&
         !hasEnoughCredits("TEXT_MESSAGE")
       ) {
-        openConversionWall("messages");
+        openConversionWall("locked_chat");
         return false;
       }
 
@@ -449,8 +546,11 @@ export function useChatScreen() {
         const errorMessage =
           error instanceof Error ? error.message : String(error);
 
-        if (errorMessage.includes("Insufficient credits")) {
-          openConversionWall("messages");
+        if (
+          errorMessage.includes("Premium required") ||
+          errorMessage.includes("Insufficient credits")
+        ) {
+          openConversionWall("locked_chat");
         } else {
           console.error("Failed to send message:", error);
           showToast({
@@ -472,6 +572,7 @@ export function useChatScreen() {
       hasFreeTextMessages,
       openConversionWall,
       id,
+      isChatLocked,
       isPremium,
       isSending,
       markUserInteraction,
@@ -1185,6 +1286,9 @@ export function useChatScreen() {
     isGeneratingPhoto,
     unlockingCouplePhotoId,
     isPremium,
+    isChatLocked,
+    hasLockedTeasers,
+    teaserImageUrl,
     freeMessagesTotalRemaining,
     isOnboardingPaywallOpen: paywall.isOnboardingPaywallOpen,
     closeOnboardingPaywall: paywall.closeOnboardingPaywall,
@@ -1193,6 +1297,9 @@ export function useChatScreen() {
     isUnlockingPro: paywall.isUnlocking,
     handleUnlockPro: paywall.unlockPro,
     handleBuyCreditsInstead: paywall.buyCreditsInstead,
+    handleOpenPhotoPaywall,
+    handleOpenVoicePaywall,
+    handleOpenLockedChatPaywall,
 
     // Computed values
     interactiveQuizQuestionId,

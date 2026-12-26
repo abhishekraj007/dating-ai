@@ -46,3 +46,4 @@ export { ProfileDetailSkeleton } from "./profile-detail-skeleton";
 export { OnboardingPaywallSheet } from "./onboarding-paywall-sheet";
 export { ChatPaywallSheet } from "./chat-paywall-sheet";
 export type { ChatPaywallReason } from "./chat-paywall-sheet";
+export { LockedChatBar } from "./locked-chat-bar";

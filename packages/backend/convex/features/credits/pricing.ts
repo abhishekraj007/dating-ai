@@ -16,8 +16,9 @@ export const CREDITS_PRICING = {
 
   // Free tier limits & engagement rewards
   FREE_TRIAL_CREDITS: 0, // Credits given to new users
-  ONBOARDING_FREE_MESSAGES: 2, // First onboarding chat is not charged
-  DAILY_FREE_MESSAGES: 3, // Regenerating daily free text allowance
+  ONBOARDING_FREE_MESSAGES: 0, // Hard paywall before first chat message
+  DAILY_FREE_MESSAGES: 0, // Free users must subscribe to chat
+  PAID_CREDIT_CHAT_THRESHOLD: 50, // Allows legacy/paid credit-pack buyers to chat
   DAILY_CHECKIN_MIN_CREDITS: 3,
   DAILY_CHECKIN_MAX_CREDITS: 10,
   DAILY_CHECKIN_FREE_CREDITS: 1, // Flat check-in reward for free users

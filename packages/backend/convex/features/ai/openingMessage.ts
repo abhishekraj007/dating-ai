@@ -8,8 +8,8 @@ export function buildOpeningMessageFallback(
   const name = profile.name;
   const job = profile.occupation?.trim();
   const english = job
-    ? `Hey... I'm ${name}. ${job} by day. You actually opened the chat — I like that. What's your night looking like?`
-    : `Hey, it's ${name}. I was hoping you'd tap. Don't leave me hanging — tell me something true.`;
+    ? `Hey... I'm ${name}, ${job} by day. Honestly, I've been waiting for someone actually my type to tap. Hold on — I'm sending you a private photo and a voice note right now. Tell me what you think.`
+    : `Hey, it's ${name}. I've been hoping you'd open this chat. Give me a second — I'm sending you a quick private photo and a voice note just for you.`;
 
   if (chatLanguage === "en") {
     return english;
@@ -30,9 +30,11 @@ export function buildOpeningMessagePrompt(
 Write ONLY your opening text message as ${profile.name}${job ? `, who works as ${job}` : ""}${trait ? `. You come across as ${trait}` : ""}.
 
 Rules:
-- 1-2 short sentences, like a real text
-- Warm, a little flirty, specific to who you are
-- Do not mention the app, AI, matching, onboarding, or that this is a first message
+- 1-2 short, magnetic sentences that feel intimate and impossible to ignore
+- Warm, playfully flirty, confident, and specific to who you are
+- Naturally tease that you're about to send them a private photo and a quick voice note
+- Keep it tasteful and App Store-safe (zero explicit nudity or sexual acts)
+- Do not mention the app, AI, matching, onboarding, paywalls, or that this is a first message
 - No quotes, no prefix, no emoji spam
 - Write in ${languageLabel}`;
 }

@@ -67,6 +67,7 @@ import type * as features_appConfig_index from "../features/appConfig/index.js";
 import type * as features_appConfig_mutations from "../features/appConfig/mutations.js";
 import type * as features_appConfig_queries from "../features/appConfig/queries.js";
 import type * as features_appConfig_shared from "../features/appConfig/shared.js";
+import type * as features_credits_access from "../features/credits/access.js";
 import type * as features_credits_index from "../features/credits/index.js";
 import type * as features_credits_missions from "../features/credits/missions.js";
 import type * as features_credits_mutations from "../features/credits/mutations.js";
@@ -177,6 +178,7 @@ declare const fullApi: ApiFromModules<{
   "features/appConfig/mutations": typeof features_appConfig_mutations;
   "features/appConfig/queries": typeof features_appConfig_queries;
   "features/appConfig/shared": typeof features_appConfig_shared;
+  "features/credits/access": typeof features_credits_access;
   "features/credits/index": typeof features_credits_index;
   "features/credits/missions": typeof features_credits_missions;
   "features/credits/mutations": typeof features_credits_mutations;

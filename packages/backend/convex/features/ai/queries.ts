@@ -558,6 +558,18 @@ export const getTeaserPhotoUrl = query({
       return null;
     }
 
+    const premiumState = await getPremiumAccessSnapshot(ctx);
+    const cdnUrl = buildAiProfileAvatarUrl(
+      profileId,
+      imageKey,
+      premiumState.isPremium
+        ? { imageWidth: 800, imageQuality: 88 }
+        : { imageWidth: 400, imageQuality: 65, imageBlur: 28 },
+    );
+    if (cdnUrl) {
+      return cdnUrl;
+    }
+
     try {
       return await r2.getUrl(imageKey);
     } catch {
